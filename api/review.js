@@ -84,6 +84,13 @@ export default async function handler(req, res) {
 ${String(rules).slice(0, 11000)}`;
 
   const userPrompt = `Проверь и отредактируй объявление.
+Верни только один корректный JSON-объект с ключами corrected_text, reject, warning, explanation, violations и vehicle_mentions.
+corrected_text — готовый отредактированный текст строкой.
+reject и warning — логические true/false.
+explanation — строка с кратким объяснением.
+violations — массив объектов с полями rule и reason.
+vehicle_mentions — массив объектов с полем text.
+Не добавляй Markdown или текст вне JSON.
 Верни исправленный текст даже при отказе.
 Извлеки точные названия автомобилей в vehicle_mentions.
 
@@ -213,6 +220,16 @@ ${text}`;
       .replace(/[.\s]+$/g, '')
       .trim();
     if (username) output = (output ? output + '. ' : '') + 'Почта: ' + username + '.ds.gg.';
+    return output;
+  }
+
+  function normalizeAdText(value) {
+    let output = String(value || '').replace(/\s+/g, ' ').trim();
+    output = output.replace(/(^|[^\p{L}\p{N}_])бюджет\s*[:：-]?\s*свобод(?:ный)?(?=$|[^\p{L}])/giu, (_, prefix) => `${prefix}Бюджет: свободный`);
+    output = output.replace(/(^|[^\p{L}\p{N}_])цена\s*[:：-]?\s*договорная(?=$|[^\p{L}])/giu, (_, prefix) => `${prefix}Цена: договорная`);
+    output = output.replace(/\s+([,.!?;:])/g, '$1').replace(/([.!?])(?=[^\s])/g, '$1 ').replace(/\s{2,}/g, ' ').trim();
+    output = output.replace(/^([а-яё])/i, letter => letter.toLocaleUpperCase('ru-RU'));
+    if (output && !/[.!?]$/.test(output)) output += '.';
     return output;
   }
 
@@ -452,24 +469,33 @@ ${text}`;
   }
 
   function scoreVehicle(mention, card) {
-    const input = normalizeForMatch(mention).replace(/\s+/g, '');
-    const name = normalizeForMatch(card.name).replace(/\s+/g, '');
-    const slug = normalizeForMatch(card.slug).replace(/\s+/g, '');
-
-    const nameScore = similarity(input, name);
-    const slugScore = similarity(input, slug);
-
-    return Math.max(nameScore, slugScore);
+    const input = normalizeForMatch(mention);
+    const name = normalizeForMatch(card.name);
+    const slug = normalizeForMatch(card.slug);
+    const compactInput = input.replace(/\s+/g, '');
+    const textScore = Math.max(similarity(compactInput, name.replace(/\s+/g, '')), similarity(compactInput, slug.replace(/\s+/g, '')));
+    // Real-world makes can differ from Majestic's fictional makes; compare model codes separately.
+    const modelTokens = input.split(/\s+/).filter(token => /\d/.test(token));
+    const cardModelTokens = name.split(/\s+/).filter(token => /\d/.test(token));
+    if (!modelTokens.length) return textScore;
+    const matched = modelTokens.filter(token => cardModelTokens.includes(token)).length;
+    const coverage = matched / modelTokens.length;
+    const extras = cardModelTokens.filter(token => !modelTokens.includes(token)).length;
+    return Math.max(textScore, Math.max(0, coverage - extras * 0.14));
   }
 
   async function checkVehicleInWiki(mention) {
     // Используем встроенный поиск Majestic Wiki по полной фразе и отдельной марке.
     // Полный каталог остаётся резервным источником карточек.
     const parts = String(mention || '').trim().split(/\s+/).filter(Boolean);
+    const numericParts = parts.filter(part => /\d/.test(part));
+    const numericPhrase = numericParts.join(' ');
+    const nonBrandPhrase = parts.filter(part => !/^(porsche|bmw|audi|mercedes|mercedes-benz|lamborghini|ferrari|toyota|nissan|ford|chevrolet|volkswagen)$/i.test(part)).join(' ');
     const searchTerms = [...new Set([
-      String(mention || '').trim(),
-      ...parts.filter(part => /^[a-z]{4,}$/i.test(part))
-    ])].filter(Boolean).slice(0, 3);
+      String(mention || '').trim(), nonBrandPhrase, numericPhrase,
+      ...numericParts,
+      ...parts.filter(part => /^[a-z]{4,}$/i.test(part) && !/^porsche$/i.test(part))
+    ])].filter(Boolean).slice(0, 6);
 
     const catalogUrls = [
       ...searchTerms.map(term =>
@@ -672,14 +698,7 @@ ${text}`;
             { role: 'system', content: system },
             { role: 'user', content: userPrompt }
           ],
-          response_format: {
-            type: 'json_schema',
-            json_schema: {
-              name: 'weazel_review',
-              strict: true,
-              schema: groqSchema
-            }
-          }
+          response_format: { type: 'json_object' }
         })
       }
     );
@@ -730,6 +749,7 @@ ${text}`;
         '\nИИ не сформировал исправленный вариант. Показан исходный текст.';
     }
 
+    result.corrected_text = normalizeAdText(result.corrected_text);
     result.corrected_text = enforceSourceMail(result.corrected_text, text);
     reconcileFinalViolations(result, text);
 
@@ -758,6 +778,7 @@ ${text}`;
       if (after !== before) result.corrected_text = after;
     }
 
+    result.corrected_text = normalizeAdText(result.corrected_text);
     result.corrected_text = enforceSourceMail(result.corrected_text, text);
 
     if (result.corrected_text.length > safeLimit) {
@@ -835,12 +856,23 @@ ${text}`;
   console.error('Weazel AI providers failed:', providerStatuses);
 
   // Если оба ИИ недоступны, возвращаем исходный/нормализованный текст и статусы сервисов.
+  const fallbackResult = {
+    corrected_text: normalizeAdText(text.trim()),
+    reject: false,
+    warning: true,
+    explanation: '',
+    violations: []
+  };
+
+  // Wiki canonicalization still runs when Gemini and Groq are unavailable.
+  await applyWikiVehicleChecks(fallbackResult, Promise.resolve(wikiChecks), sourceMentions);
+
   return res.status(200).json({
     ai_unavailable: true,
-    corrected_text: enforceSourceMail(text.trim(), text),
+    corrected_text: fallbackResult.corrected_text,
     reject: false,
-    warning: false,
-    explanation: '',
+    warning: true,
+    explanation: fallbackResult.explanation,
     violations: [],
     vehicle_mentions: sourceMentions.map(text => ({ text })),
     wiki_vehicle_checks: wikiChecks,
