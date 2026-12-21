@@ -1,4 +1,3 @@
-
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
@@ -41,7 +40,10 @@ export default async function handler(req, res) {
 РЕГЛАМЕНТ:
 ${String(rules).slice(0, 30000)}`;
 
-  const schema = {
+  const userPrompt = `Проверь и отредактируй объявление:\n${text}`;
+
+  // Схема Groq: строгий JSON Schema
+  const groqSchema = {
     type: 'object',
     properties: {
       corrected_text: { type: 'string' },
@@ -56,7 +58,8 @@ ${String(rules).slice(0, 30000)}`;
             rule: { type: 'string' },
             reason: { type: 'string' }
           },
-          required: ['rule', 'reason']
+          required: ['rule', 'reason'],
+          additionalProperties: false
         }
       }
     },
@@ -70,40 +73,42 @@ ${String(rules).slice(0, 30000)}`;
     additionalProperties: false
   };
 
-  const userPrompt = `Проверь и отредактируй объявление:\n${text}`;
+  // Схема Gemini: формат Gemini JSON Schema
+  // additionalProperties здесь намеренно не используется.
+  const geminiSchema = {
+    type: 'OBJECT',
+    properties: {
+      corrected_text: { type: 'STRING' },
+      reject: { type: 'BOOLEAN' },
+      warning: { type: 'BOOLEAN' },
+      explanation: { type: 'STRING' },
+      violations: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            rule: { type: 'STRING' },
+            reason: { type: 'STRING' }
+          },
+          required: ['rule', 'reason']
+        }
+      }
+    },
+    required: [
+      'corrected_text',
+      'reject',
+      'warning',
+      'explanation',
+      'violations'
+    ]
+  };
 
   async function callGemini() {
     const key = process.env.GEMINI_API_KEY;
-    if (!key) throw new Error('GEMINI_API_KEY не настроен');
 
-    const geminiSchema = {
-      type: 'OBJECT',
-      properties: {
-        corrected_text: { type: 'STRING' },
-        reject: { type: 'BOOLEAN' },
-        warning: { type: 'BOOLEAN' },
-        explanation: { type: 'STRING' },
-        violations: {
-          type: 'ARRAY',
-          items: {
-            type: 'object',
-            properties: {
-              rule: { type: 'string' },
-              reason: { type: 'string' }
-            },
-            required: ['rule', 'reason'],
-            additionalProperties: false
-          }
-        }
-      },
-      required: [
-        'corrected_text',
-        'reject',
-        'warning',
-        'explanation',
-        'violations'
-      ]
-    };
+    if (!key) {
+      throw new Error('GEMINI_API_KEY не настроен');
+    }
 
     const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 
@@ -119,10 +124,12 @@ ${String(rules).slice(0, 30000)}`;
           systemInstruction: {
             parts: [{ text: system }]
           },
-          contents: [{
-            role: 'user',
-            parts: [{ text: userPrompt }]
-          }],
+          contents: [
+            {
+              role: 'user',
+              parts: [{ text: userPrompt }]
+            }
+          ],
           generationConfig: {
             temperature: 0.1,
             responseMimeType: 'application/json',
@@ -144,14 +151,19 @@ ${String(rules).slice(0, 30000)}`;
       ?.map(part => part.text || '')
       .join('');
 
-    if (!content) throw new Error('Gemini вернул пустой ответ');
+    if (!content) {
+      throw new Error('Gemini вернул пустой ответ');
+    }
 
     return JSON.parse(content);
   }
 
   async function callGroq() {
     const key = process.env.GROQ_API_KEY;
-    if (!key) throw new Error('GROQ_API_KEY не настроен');
+
+    if (!key) {
+      throw new Error('GROQ_API_KEY не настроен');
+    }
 
     const model = process.env.GROQ_MODEL || 'openai/gpt-oss-20b';
 
@@ -175,7 +187,7 @@ ${String(rules).slice(0, 30000)}`;
             json_schema: {
               name: 'weazel_review',
               strict: true,
-              schema
+              schema: groqSchema
             }
           }
         })
@@ -191,7 +203,10 @@ ${String(rules).slice(0, 30000)}`;
     }
 
     const content = payload.choices?.[0]?.message?.content;
-    if (!content) throw new Error('Groq вернул пустой ответ');
+
+    if (!content) {
+      throw new Error('Groq вернул пустой ответ');
+    }
 
     return JSON.parse(content);
   }
@@ -218,7 +233,9 @@ ${String(rules).slice(0, 30000)}`;
       }
     }
 
-    if (result.reject) result.corrected_text = '';
+    if (result.reject) {
+      result.corrected_text = '';
+    }
 
     if (
       result.corrected_text &&
@@ -234,11 +251,13 @@ ${String(rules).slice(0, 30000)}`;
 
   const errors = [];
 
-  // 1. Основной провайдер — Gemini
+  // Первый провайдер — Gemini
   if (process.env.GEMINI_API_KEY) {
     try {
       const result = validateResult(await callGemini());
+
       result.provider = 'Gemini';
+
       return res.status(200).json(result);
     } catch (error) {
       errors.push(`Gemini: ${error.message}`);
@@ -247,15 +266,18 @@ ${String(rules).slice(0, 30000)}`;
     errors.push('Gemini: отсутствует GEMINI_API_KEY');
   }
 
-  // 2. Резервный провайдер — Groq
+  // Резервный провайдер — Groq
   if (process.env.GROQ_API_KEY) {
     try {
       const result = validateResult(await callGroq());
+
       result.provider = 'Groq';
       result.warning = true;
+
       result.explanation =
         (result.explanation ? result.explanation + '\n' : '') +
         'Внимание: основной сервис Gemini недоступен. Проверка выполнена резервным сервисом Groq.';
+
       return res.status(200).json(result);
     } catch (error) {
       errors.push(`Groq: ${error.message}`);
