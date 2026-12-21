@@ -200,28 +200,6 @@ function getLimit(){return Math.max(1,Math.min(3000,Number(localStorage.getItem(
 function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));$('pageTitle').textContent=({editor:'Редактор объявлений',news:'News Department',rules:'База правил',settings:'Настройки',events:'Event Department'})[id]||'Weazel News'}
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
 
-// Проверенные локальные соответствия. Это не полный и не автоматически обновляемый каталог Wiki.
-const VEHICLES = [
- {aliases:['urus','lamborghini urus','lambo urus','ферруччо урсус','ферруччо урюс'],name:'Ferruccio Ursus',url:'https://wiki.majestic-rp.ru/ru/vehicles/car/urus/1'},
- {aliases:['blau & weiss m4 f82','blau and weiss m4 f82','bmw m4 f82','m4 f82','бмв м4 f82'],name:'Blau & Weiss M4 F82',url:'https://wiki.majestic-rp.ru/ru/vehicles/car/m4f82'},
- {aliases:['bugatti divo','divo','бугатти диво','bdivo','molsheim vivo'],name:'Molsheim Vivo',url:'https://wiki.majestic-rp.ru/ru/vehicles/car/bdivo'},
- {aliases:['bmw 8','bmw m850','m850','бмв 8','бмв м850','blau weiss 8','blau & weiss 8'],name:'Blau & Weiss 8',url:'https://wiki.majestic-rp.ru/ru/vehicles/car/m850'},
- {aliases:['bmw i8','i8','бмв i8','бмв и8','blau weiss i8'],name:'Blau & Weiss i8',url:'https://wiki.majestic-rp.ru/ru/vehicles/car/i8'},
- {aliases:['bmw 5 g60','5 g60','g60','бмв 5 g60'],name:'Blau & Weiss 5 G60',url:'https://wiki.majestic-rp.ru/ru/vehicles/car/5series'},
- {aliases:['bmw 5 f10','5 f10','f10','бмв 5 f10'],name:'Blau & Weiss 5 F10',url:'https://wiki.majestic-rp.ru/ru/vehicles/car/5series3'},
- {aliases:['bmw x6 g06','x6 g06','bmw x6','x6','бмв x6','бмв х6'],name:'Blau & Weiss X6 G06',url:'https://wiki.majestic-rp.ru/ru/vehicles/car/x6m2'},
- {aliases:['bmw 7 e38','7 e38','e38','бмв 7 e38'],name:'Blau & Weiss 7 E38',url:'https://wiki.majestic-rp.ru/ru/vehicles/car/bmwe38'},
- {aliases:['bmw 5 g61','5 g61','g61'],name:'Blau & Weiss 5 G61',url:'https://wiki.majestic-rp.ru/ru/vehicles/car/5series2'},
- {aliases:['bmw m3 g81','m3 g81','g81'],name:'Blau & Weiss M3 G81 Touring',url:'https://wiki.majestic-rp.ru/ru/vehicles/car/m3g81'},
- {aliases:['bmw 5 e39','5 e39','e39'],name:'Blau & Weiss 5 E39',url:'https://wiki.majestic-rp.ru/ru/vehicles/car/bmwe39'},
- {aliases:['bmw 6 f13','6 f13','f13','6 series','6-series'],name:'Blau & Weiss 6-Series F13',url:'https://wiki.majestic-rp.ru/ru/vehicles/car/6series'},
- {aliases:['bmw ix','ix'],name:'Blau & Weiss IX',url:'https://wiki.majestic-rp.ru/ru/vehicles/car/ix'},
- {aliases:['bmw m5 e60','m5 e60','e60'],name:'Blau & Weiss M5 E60',url:'https://wiki.majestic-rp.ru/ru/vehicles/car/m5e60'}
-];
-function norm(s){return String(s).toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/[&+]/g,' and ').replace(/[^a-zа-я0-9 ]/gi,' ').replace(/\s+/g,' ').trim()}
-function escapeRegExp(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
-function canonicalizeVehicles(value){let out=value,changes=[],found=[];for(const car of VEHICLES){for(const alias of [...car.aliases].sort((a,b)=>b.length-a.length)){const words=norm(alias).split(' ').filter(Boolean);if(!words.length)continue;const pattern=words.map(escapeRegExp).join('[\\s._-]+');const re=new RegExp('(^|[^a-zа-я0-9])('+pattern+')(?![a-zа-я0-9])','gi');out=out.replace(re,(all,prefix,matched)=>{if(norm(matched)===norm(car.name)){found.push(car);return all}if(new RegExp('(?:'+escapeRegExp(car.name)+')','i').test(out))return all;changes.push(`${matched} → ${car.name}`);found.push(car);return prefix+car.name})}}return {text:out,changes:[...new Set(changes)],vehicles:[...new Map(found.map(v=>[v.name,v])).values()]}}
-
 function normalizeMail(value){
  let s=String(value||'');
  // Сначала обрабатываем адрес после слов «Почта» / «Почта для связи».
@@ -261,11 +239,6 @@ function localCheck(raw){
  const original=String(raw||'').trim();let s=normalizeText(original),notes=[],rejects=[],warnings=[];
  const add=(rule,reason)=>rejects.push({rule,reason});const warn=(rule,reason)=>warnings.push({rule,reason});
  if(!original)return {text:'',bad:true,warning:false,notes:'Введите объявление.',violations:[]};
- const canonical=canonicalizeVehicles(s);s=canonical.text;if(canonical.changes.length)notes.push('Распознано название транспорта: '+canonical.changes.join('; ')+'.');
- const vehicleMention=/(?:автомобил[ьяею]|машин[ауы]|машину|болид|транспортн(?:ое|ого)\s+средств|\b(?:bmw|lamborghini|ferrari|porsche|bugatti|audi|mercedes|toyota|nissan|ferruccio|molsheim)\b)/i.test(s);
- const hasKnownVehicle=canonical.vehicles.length>0||VEHICLES.some(v=>new RegExp('(^|[^a-zа-я0-9])'+v.name.split(' ').map(escapeRegExp).join('\\s+')+'(?![a-zа-я0-9])','i').test(s));
- if(vehicleMention&&!hasKnownVehicle)add('2.18','Название автомобиля не удалось подтвердить по локальному справочнику. Нужны точная марка и модель из маркетплейса Majestic Wiki; редактор не будет угадывать.');
- if(/(?:куплю|продам|сдам|возьму)\s+(?:любой\s+)?(?:автомобил|машин|болид)\b/i.test(s)&&!hasKnownVehicle)add('4.1.1 / 2.18','Не указана полная модель транспорта. Уточните марку и модель по маркетплейсу.');
  if(/(?:куплю|продам)\s+(?:любой\s+)?(?:дом|бизнес|банкомат)\b/i.test(s)){
   if(/(^|[^а-яёa-z])продам(?=$|[^а-яёa-z])/i.test(s)&&!/(?:№|номер)\s*\d+/i.test(s))warn('4.1.5','Для продажи дома, бизнеса или банкомата требуется номер объекта.');
  }
@@ -314,7 +287,7 @@ $('check').addEventListener('click',async()=>{
  try{
   // Предварительно приводим адрес к редакторскому формату до отправки серверному ИИ.
   const prepared=normalizeText(raw);
-  const response=await fetch('/api/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:prepared,rules:prepareRules($('rulesText').value)+'\n\nЛОКАЛЬНЫЙ СПРАВОЧНИК ТРАНСПОРТА (неполный; неизвестные модели обязательно сверять вручную):\n'+VEHICLES.map(v=>v.aliases.join(', ')+' → '+v.name+' | '+v.url).join('\n'),limit:getLimit(),systemPhoneAttached:$('systemPhoneAttached').checked})});
+  const response=await fetch('/api/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:prepared,rules:prepareRules($('rulesText').value),limit:getLimit(),systemPhoneAttached:$('systemPhoneAttached').checked})});
   const data=await response.json();if(!response.ok)throw new Error(data.error||`HTTP ${response.status}`);
   let draft=typeof data.corrected_text==='string'&&data.corrected_text.trim()?data.corrected_text:prepared;
   draft=normalizeText(draft);
@@ -333,7 +306,7 @@ $('copyResult').onclick=()=>copyText(lastResult);
 document.querySelectorAll('[data-template]').forEach(b=>b.onclick=()=>{const t={home:'Куплю дом. Бюджет: свободный. Почта: chishir.ds.gg',vehicle:'Куплю автомобиль марки Ferruccio Ursus. Бюджет: свободный. Почта: chishir.ds.gg',sale:'Продам автомобиль марки Ferruccio Ursus. Цена: договорная. Почта: chishir.ds.gg'};$('source').value=t[b.dataset.template]||''});
 
 const RULES=[
- ['contact','1.4–1.6','Контакты','Нужна почта и/или телефон, кроме установленных исключений. Не более двух контактов. В этом редакторе почта имеет формат username.ds.gg; подписи «Почта» и «Почта для связи» равнозначны.'],
+ ['contact','1.4–1.6','Контакты','Почта нормализуется в username.ds.gg только если человек сам её указал. Не добавляй адрес автоматически; телефон и исключения учитываются отдельно.'],
  ['general','1.7','Телефон','Допустимые варианты номера: X, XX, XXX, XXXX и варианты с дефисом. Автоматически прикреплённый номер учитывается как контакт.'],
  ['general','1.8–1.9','Цена и лимит','Для цены — сумма или «договорная»; для бюджета — сумма или «свободный». Лимит объявления — 300 символов.'],
  ['general','1.13–1.14','Формат','«Возможен торг» допустимо; «Торг уместен» и «Торг есть» запрещены. Теги в редакторе не используются.'],
