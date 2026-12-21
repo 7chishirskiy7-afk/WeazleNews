@@ -25,53 +25,52 @@ export default async function handler(req, res) {
 
   const system = `Ты — редактор объявлений Weazel News для Majestic RP.
 
-Твоя задача — исправлять объявления, сохраняя исходный смысл, и отдельно определять, можно ли их публиковать.
+Твоя задача — исправлять объявления, сохраняя исходный смысл, и определять возможность публикации.
 
 ОБЯЗАТЕЛЬНЫЕ ПРАВИЛА:
 
 1. ИСПРАВЛЕННЫЙ ТЕКСТ
 - Всегда возвращай corrected_text.
-- Даже если объявление содержит серьёзные нарушения, показывай исправленный или максимально близкий к исходному текст.
-- Не оставляй corrected_text пустым только потому, что reject=true.
-- Если нарушение невозможно исправить без изменения смысла, сохрани проблемную часть и объясни нарушение.
-- reject=true означает запрет публикации, а не отсутствие черновика.
-- warning=true означает предупреждение или необходимость ручной проверки.
+- Даже при reject=true показывай исправленный текст.
+- Не оставляй corrected_text пустым из-за нарушения.
+- Не меняй смысл объявления.
+- reject=true означает запрет публикации.
+- warning=true означает предупреждение или ручную проверку.
 
 2. ПОЧТА
 - «Почта» и «Почта для связи» равнозначны.
-- Не требуй конкретно подпись «Почта для связи».
-- Если пользователь указывает короткое имя после слова «Почта», преобразуй его в формат «Почта: имя.ds.gg».
-- Используй именно формат имя.ds.gg, не заменяй его на имя@ds.gg.
-- Если предоставленный регламент содержит противоречащий этому старый формат, укажи конфликт в предупреждениях. Не утверждай, что новый формат соответствует старому регламенту.
+- Не требуй строго подпись «Почта для связи».
+- Короткое имя после слова «Почта» преобразуй в «Почта: имя.ds.gg».
+- Используй формат имя.ds.gg, не имя@ds.gg.
+- Не добавляй домен повторно.
+- Если регламент противоречит этому формату, сообщи о конфликте.
 
 3. ПРЕДМЕТЫ И ТРАНСПОРТ
-- Не придумывай названия автомобилей, предметов, характеристики, цены и контакты.
-- Не исправляй и не переименовывай автомобиль самостоятельно до серверной проверки Majestic Wiki.
-- Обязательно извлеки в vehicle_mentions все названия автомобилей, которые реально присутствуют в исходном объявлении. Записывай точные фразы из исходного текста, без догадок и без добавления слов «авто» или «машина».
-- Если автомобилей нет, верни vehicle_mentions: [].
-- Не считай слово «автомобиль», «машина» или «транспорт» названием модели.
-- Если название невозможно подтвердить по данным, переданным сервером из Majestic Wiki, укажи необходимость ручной проверки.
-- Не утверждай, что проверил Majestic Wiki, если серверная проверка не выполнялась.
-- Неполное или неверное название может быть основанием для отказа, если применимый пункт регламента это предусматривает.
+- Не придумывай названия автомобилей, предметов, цены и характеристики.
+- Не переименовывай автомобили самостоятельно.
+- В vehicle_mentions указывай точные названия автомобилей из исходного текста.
+- Не добавляй в vehicle_mentions слова «авто», «машина», «транспорт».
+- Если автомобилей нет, верни пустой массив.
+- Окончательное название автомобиля определяется серверной проверкой Majestic Wiki.
+- Если Wiki недоступна или совпадение неоднозначно, укажи ручную проверку.
+- Не утверждай, что Wiki проверена, если проверка не состоялась.
 
 4. ОСТАЛЬНЫЕ ПРАВИЛА
 - Теги объявлений не добавляй и не требуй.
 - Аренду предметов и одежды не разрешай.
 - Аренду транспорта и недвижимости проверяй отдельно.
-- Не запрещай кобуры автоматически: проверяй конкретный предмет.
+- Не запрещай кобуры автоматически.
 - Heavy Pistol / Тяжёлый пистолет / Хэвик считай огнестрельным оружием, если контекст однозначен.
 - Для знакомств учитывай смысл и контекст.
 - Не выдумывай нарушения и номера пунктов.
-- Если информации недостаточно, указывай необходимость ручной проверки.
+- Если информации недостаточно, укажи необходимость ручной проверки.
 
 5. РЕЗУЛЬТАТ
-- reject=true — объявление нельзя публиковать.
-- warning=true — есть предупреждения или нужна ручная проверка.
+- reject=true — публикация запрещена.
+- warning=true — есть предупреждения или требуется ручная проверка.
 - reject=false и warning=false — нарушений не обнаружено.
 - В violations указывай конкретные причины.
-- Если нарушение можно устранить без изменения смысла, исправь его.
-- Если нарушение нельзя устранить, всё равно верни черновик.
-- Не скрывай исправленный текст при отказе.
+- При любом результате возвращай черновик.
 
 Учитывай лимит ${safeLimit} символов.
 Автоматический телефон прикреплён: ${systemPhoneAttached ? 'да' : 'нет'}.
@@ -79,7 +78,9 @@ export default async function handler(req, res) {
 РЕГЛАМЕНТ:
 ${String(rules).slice(0, 30000)}`;
 
-  const userPrompt = `Проверь и отредактируй объявление. Верни исправленный текст даже при отказе в публикации. Отдельно извлеки точные названия автомобилей в vehicle_mentions, если они есть.
+  const userPrompt = `Проверь и отредактируй объявление.
+Верни исправленный текст даже при отказе.
+Извлеки точные названия автомобилей в vehicle_mentions.
 
 Исходное объявление:
 ${text}`;
@@ -184,6 +185,7 @@ ${text}`;
     );
 
     result = result.replace(/почта\s+для\s+связи\s*:/giu, 'Почта:');
+
     return result;
   }
 
@@ -196,7 +198,9 @@ ${text}`;
       .replace(/&gt;/gi, '>')
       .replace(/&nbsp;/gi, ' ')
       .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
-      .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCodePoint(parseInt(code, 16)));
+      .replace(/&#x([0-9a-f]+);/gi, (_, code) =>
+        String.fromCodePoint(parseInt(code, 16))
+      );
   }
 
   function stripHtml(value) {
@@ -208,85 +212,6 @@ ${text}`;
     ).replace(/\s+/g, ' ').trim();
   }
 
-  function parseWikiCards(html) {
-    const cards = [];
-    const seen = new Set();
-    const anchorRegex = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
-    let match;
-
-    while ((match = anchorRegex.exec(html)) !== null) {
-      const attributes = match[1] || '';
-      const inner = match[2] || '';
-      const hrefMatch = attributes.match(/\bhref\s*=\s*["']([^"']+)["']/i);
-      if (!hrefMatch) continue;
-
-      let href = decodeHtml(hrefMatch[1]);
-      if (href.startsWith('//')) href = `https:${href}`;
-      if (href.startsWith('/')) href = `https://wiki.majestic-rp.ru${href}`;
-
-      let parsedUrl;
-      try {
-        parsedUrl = new URL(href);
-      } catch {
-        continue;
-      }
-
-      if (
-        parsedUrl.hostname !== 'wiki.majestic-rp.ru' ||
-        !/^\/ru\/vehicles\/car\/[a-z0-9_-]+(?:\/\d+)?\/?$/i.test(parsedUrl.pathname)
-      ) {
-        continue;
-      }
-
-      const slugMatch = parsedUrl.pathname.match(/\/ru\/vehicles\/car\/([^/]+)/i);
-      const slug = slugMatch ? slugMatch[1] : '';
-
-      const titleAttr = attributes.match(/\btitle\s*=\s*["']([^"']+)["']/i);
-      let label = titleAttr ? stripHtml(titleAttr[1]) : stripHtml(inner);
-      label = label
-        .replace(/^Image:\s*/i, '')
-        .split(/Гос\.?\s*стоимость|Государственная стоимость|\$/i)[0]
-        .trim();
-
-      const words = label.split(/\s+/).filter(Boolean);
-      if (words.length >= 4 && words.length % 2 === 0) {
-        const half = words.length / 2;
-        if (words.slice(0, half).join(' ').toLowerCase() === words.slice(half).join(' ').toLowerCase()) {
-          label = words.slice(0, half).join(' ');
-        }
-      }
-
-      if (!label || label.length > 90) continue;
-      const key = `${slug}|${label.toLowerCase()}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-
-      cards.push({
-        name: label,
-        slug,
-        url: parsedUrl.href.replace(/\/$/, '')
-      });
-    }
-
-    return cards;
-  }
-
-  function makeWikiSearchQueries(mention) {
-    const normalized = String(mention || '').trim();
-    const tokens = normalized.match(/[\p{L}\p{N}]+/gu) || [];
-    const queries = [normalized];
-
-    for (const token of tokens.slice(-2).reverse()) {
-      if (token.length >= 3) queries.push(token);
-    }
-
-    for (const token of tokens) {
-      if (/^urus$/i.test(token)) queries.push('Ursus');
-    }
-
-    return [...new Set(queries.map(q => q.trim()).filter(Boolean))].slice(0, 4);
-  }
-
   function normalizeForMatch(value) {
     return String(value || '')
       .toLowerCase()
@@ -296,7 +221,7 @@ ${text}`;
   }
 
   function levenshtein(a, b) {
-    const row = Array.from({ length: b.length + 1 }, (_, index) => index);
+    const row = Array.from({ length: b.length + 1 }, (_, i) => i);
 
     for (let i = 1; i <= a.length; i++) {
       let previous = row[0];
@@ -305,7 +230,13 @@ ${text}`;
       for (let j = 1; j <= b.length; j++) {
         const saved = row[j];
         const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-        row[j] = Math.min(row[j] + 1, row[j - 1] + 1, previous + cost);
+
+        row[j] = Math.min(
+          row[j] + 1,
+          row[j - 1] + 1,
+          previous + cost
+        );
+
         previous = saved;
       }
     }
@@ -313,42 +244,71 @@ ${text}`;
     return row[b.length];
   }
 
-  function tokenSimilarity(a, b) {
+  function similarity(a, b) {
+    if (!a || !b) return 0;
     if (a === b) return 1;
-    if (Math.min(a.length, b.length) < 4) return 0;
-    const distance = levenshtein(a, b);
-    return 1 - distance / Math.max(a.length, b.length);
+
+    return 1 - levenshtein(a, b) / Math.max(a.length, b.length);
   }
 
-  function scoreVehicleMention(mention, officialName) {
-    const mentionTokens = normalizeForMatch(mention).split(/\s+/).filter(Boolean);
-    const officialTokens = normalizeForMatch(officialName).split(/\s+/).filter(Boolean);
-    if (!mentionTokens.length || !officialTokens.length) return { score: 0, strong: false };
+  // Извлечение названий непосредственно из исходного объявления.
+  // Работает независимо от ответа ИИ.
+  function fallbackVehicleMentions(sourceText) {
+    const found = [];
 
-    const tokenScores = mentionTokens.map(sourceToken => {
-      return Math.max(0, ...officialTokens.map(targetToken => tokenSimilarity(sourceToken, targetToken)));
-    });
+    const pattern =
+      /(?:^|[^\p{L}\p{N}_])(?:куплю|покупаю|продам|продаю|обменяю|арендую|сдам)\s+([a-zа-яё0-9][a-zа-яё0-9-]*(?:\s+[a-zа-яё0-9][a-zа-яё0-9-]*){0,2})/giu;
 
-    const score = tokenScores.reduce((sum, value) => sum + value, 0) / mentionTokens.length;
-    const strong = tokenScores.some(value => value >= 0.78);
-    return { score, strong };
+    const stopWords = new Set([
+      'бюджет',
+      'почта',
+      'цена',
+      'торг',
+      'срочно',
+      'недорого',
+      'дорого',
+      'куплю',
+      'продам'
+    ]);
+
+    let match;
+
+    while ((match = pattern.exec(sourceText)) !== null) {
+      const words = match[1].trim().split(/\s+/);
+
+      while (
+        words.length &&
+        stopWords.has(words[words.length - 1].toLowerCase())
+      ) {
+        words.pop();
+      }
+
+      const phrase = words.join(' ').trim();
+
+      // Не считаем обычные русские слова названием автомобиля.
+      if (
+        phrase.length >= 2 &&
+        (/[a-z]/i.test(phrase) || /\d/.test(phrase))
+      ) {
+        found.push(phrase);
+      }
+    }
+
+    return [...new Set(found)];
   }
 
-  async function fetchWikiSearch(query) {
-    const url = new URL('https://wiki.majestic-rp.ru/ru/vehicles/car');
-    url.searchParams.set('search', query);
-    url.searchParams.set('layout', 'list');
-
+  // Чтение актуального каталога Majestic Wiki.
+  async function fetchWikiPage(url) {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 7000);
+    const timeout = setTimeout(() => controller.abort(), 9000);
 
     try {
-      const response = await fetch(url.toString(), {
+      const response = await fetch(url, {
         method: 'GET',
         redirect: 'follow',
         signal: controller.signal,
         headers: {
-          'User-Agent': 'Mozilla/5.0 (compatible; WeazelNewsVehicleChecker/1.0)',
+          'User-Agent': 'Mozilla/5.0 (compatible; WeazelNews/1.0)',
           'Accept': 'text/html,application/xhtml+xml'
         }
       });
@@ -358,66 +318,177 @@ ${text}`;
       }
 
       const html = await response.text();
-      if (!html || html.length < 500 || /cloudflare|captcha|checking your browser/i.test(html)) {
-        throw new Error('Majestic Wiki вернула недоступную для чтения страницу');
+
+      if (
+        !html ||
+        html.length < 500 ||
+        /cloudflare|captcha|checking your browser/i.test(html)
+      ) {
+        throw new Error('Majestic Wiki вернула нечитаемую страницу');
       }
 
-      if (/Ничего не найдено|Попробуйте изменить или упростить поисковой запрос/i.test(stripHtml(html))) {
-        return [];
-      }
-
-      return parseWikiCards(html);
+      return html;
     } finally {
       clearTimeout(timeout);
     }
   }
 
+  // Получение карточек автомобилей из каталога.
+  function parseWikiCards(html) {
+    const cards = [];
+    const seen = new Set();
+
+    const anchorRegex = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
+    let match;
+
+    while ((match = anchorRegex.exec(html)) !== null) {
+      const attributes = match[1] || '';
+      const inner = match[2] || '';
+
+      const hrefMatch = attributes.match(/\bhref\s*=\s*["']([^"']+)["']/i);
+      if (!hrefMatch) continue;
+
+      let url;
+
+      try {
+        url = new URL(decodeHtml(hrefMatch[1]), 'https://wiki.majestic-rp.ru');
+      } catch {
+        continue;
+      }
+
+      if (
+        url.hostname !== 'wiki.majestic-rp.ru' ||
+        !/^\/ru\/vehicles\/car\/[a-z0-9_-]+\/?$/i.test(url.pathname)
+      ) {
+        continue;
+      }
+
+      const slug = url.pathname.split('/').filter(Boolean).pop();
+
+      const titleMatch = attributes.match(/\btitle\s*=\s*["']([^"']+)["']/i);
+      const ariaMatch = attributes.match(/\baria-label\s*=\s*["']([^"']+)["']/i);
+
+      let name =
+        (titleMatch && stripHtml(titleMatch[1])) ||
+        (ariaMatch && stripHtml(ariaMatch[1])) ||
+        stripHtml(inner);
+
+      name = name
+        .replace(/^Image:\s*/i, '')
+        .split(/Гос\.?\s*стоимость|Государственная стоимость|\$/i)[0]
+        .trim();
+
+      if (!name || name.length > 100) continue;
+
+      const key = `${slug}|${name.toLowerCase()}`;
+
+      if (seen.has(key)) continue;
+      seen.add(key);
+
+      cards.push({
+        name,
+        slug,
+        url: `https://wiki.majestic-rp.ru/ru/vehicles/car/${slug}`
+      });
+    }
+
+    return cards;
+  }
+
+  function scoreVehicle(mention, card) {
+    const input = normalizeForMatch(mention).replace(/\s+/g, '');
+    const name = normalizeForMatch(card.name).replace(/\s+/g, '');
+    const slug = normalizeForMatch(card.slug).replace(/\s+/g, '');
+
+    const nameScore = similarity(input, name);
+    const slugScore = similarity(input, slug);
+
+    return Math.max(nameScore, slugScore);
+  }
+
   async function checkVehicleInWiki(mention) {
-    const queries = makeWikiSearchQueries(mention);
-    const settled = await Promise.allSettled(queries.map(fetchWikiSearch));
-    const cardsByKey = new Map();
-    let successfulRequests = 0;
+    const catalogUrls = [
+      'https://wiki.majestic-rp.ru/ru/vehicles/car?layout=list',
+      'https://wiki.majestic-rp.ru/ru/vehicles?view=list',
+      'https://wiki.majestic-rp.ru/ru/vehicles/car?view=grid'
+    ];
+
+    const settled = await Promise.allSettled(
+      catalogUrls.map(fetchWikiPage)
+    );
+
+    const cards = new Map();
     const errors = [];
+    let successfulRequests = 0;
 
     for (const item of settled) {
       if (item.status === 'fulfilled') {
         successfulRequests++;
-        for (const card of item.value) {
+
+        for (const card of parseWikiCards(item.value)) {
           const key = `${card.slug}|${card.name.toLowerCase()}`;
-          if (!cardsByKey.has(key)) cardsByKey.set(key, card);
+          cards.set(key, card);
         }
       } else {
-        errors.push(item.reason?.message || 'Ошибка запроса к Wiki');
+        errors.push(item.reason?.message || 'Ошибка обращения к Wiki');
       }
     }
 
-    const candidates = [...cardsByKey.values()]
-      .map(card => ({ ...card, match: scoreVehicleMention(mention, card.name) }))
-      .sort((a, b) => b.match.score - a.match.score);
+    const candidates = [...cards.values()]
+      .map(card => ({
+        ...card,
+        score: scoreVehicle(mention, card)
+      }))
+      .sort((a, b) => b.score - a.score);
 
     if (!candidates.length) {
       return {
         mention,
-        status: successfulRequests > 0 ? 'not_found' : 'unavailable',
-        message: successfulRequests > 0
-          ? `В каталоге Majestic Wiki не найдено точного или достаточно близкого совпадения для «${mention}». Требуется ручная проверка.`
-          : `Не удалось связаться с Majestic Wiki при проверке «${mention}». Требуется ручная проверка.`,
+        status: successfulRequests ? 'not_found' : 'unavailable',
+        message: successfulRequests
+          ? `В каталоге Majestic Wiki не найден автомобиль «${mention}». Требуется ручная проверка.`
+          : `Не удалось получить каталог Majestic Wiki для проверки «${mention}». Требуется ручная проверка.`,
         error: errors.join('; ')
       };
     }
 
     const best = candidates[0];
     const second = candidates[1];
+
+    // Сопоставление по официальному имени и уникальному slug карточки.
     const confident =
-      (best.match.score >= 0.55 && (!second || best.match.score - second.match.score >= 0.08)) ||
-      (best.match.strong && candidates.length === 1);
+      best.score >= 0.82 &&
+      (!second || best.score - second.score >= 0.04);
 
     if (!confident) {
       return {
         mention,
         status: 'ambiguous',
-        message: `По названию «${mention}» найдено несколько возможных совпадений в Majestic Wiki. Требуется ручная проверка.`,
-        candidates: candidates.slice(0, 5).map(item => ({ name: item.name, url: item.url }))
+        message: `Не удалось однозначно сопоставить «${mention}» с автомобилем Majestic Wiki.`,
+        candidates: candidates.slice(0, 5).map(item => ({
+          name: item.name,
+          url: item.url
+        }))
+      };
+    }
+
+    // Дополнительно открываем карточку, чтобы проверить её существование.
+    try {
+      const detailHtml = await fetchWikiPage(best.url);
+      const detailText = stripHtml(detailHtml);
+
+      if (
+        !detailText.toLowerCase().includes(best.name.toLowerCase()) &&
+        !detailHtml.toLowerCase().includes(best.slug.toLowerCase())
+      ) {
+        throw new Error('Не удалось подтвердить название на странице автомобиля');
+      }
+    } catch (error) {
+      return {
+        mention,
+        status: 'unavailable',
+        message: `Найдено возможное совпадение «${best.name}», но карточка Wiki не подтвердилась. Требуется ручная проверка.`,
+        error: error.message
       };
     }
 
@@ -426,25 +497,57 @@ ${text}`;
       status: 'matched',
       official_name: best.name,
       url: best.url,
+      unique_id: best.slug,
       message: `Majestic Wiki: ${mention} → ${best.name}`
     };
   }
 
-  function escapeRegExp(value) {
-    return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  }
-
   function replaceVehicleName(value, from, to) {
     if (!value || !from || !to) return value;
-    const pattern = new RegExp(escapeRegExp(from), 'gi');
+
+    const escaped = String(from).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const pattern = new RegExp(escaped, 'gi');
+
     return value.replace(pattern, to);
+  }
+
+  function mergeMentions(aiMentions, sourceMentions) {
+    const result = [];
+    const seen = new Set();
+
+    for (const item of [
+      ...(Array.isArray(aiMentions) ? aiMentions : []),
+      ...sourceMentions.map(text => ({ text }))
+    ]) {
+      const value =
+        typeof item === 'string'
+          ? item.trim()
+          : typeof item?.text === 'string'
+            ? item.text.trim()
+            : '';
+
+      if (!value) continue;
+
+      const key = normalizeForMatch(value);
+
+      if (!key || seen.has(key)) continue;
+
+      seen.add(key);
+      result.push({ text: value });
+    }
+
+    return result.slice(0, 5);
   }
 
   async function callGemini() {
     const key = process.env.GEMINI_API_KEY;
-    if (!key) throw new Error('GEMINI_API_KEY не настроен');
+
+    if (!key) {
+      throw new Error('GEMINI_API_KEY не настроен');
+    }
 
     const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
       {
@@ -454,8 +557,15 @@ ${text}`;
           'x-goog-api-key': key
         },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: system }] },
-          contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+          systemInstruction: {
+            parts: [{ text: system }]
+          },
+          contents: [
+            {
+              role: 'user',
+              parts: [{ text: userPrompt }]
+            }
+          ],
           generationConfig: {
             temperature: 0.1,
             responseMimeType: 'application/json',
@@ -466,23 +576,33 @@ ${text}`;
     );
 
     const payload = await response.json();
+
     if (!response.ok) {
-      throw new Error(payload.error?.message || `Gemini HTTP ${response.status}`);
+      throw new Error(
+        payload.error?.message || `Gemini HTTP ${response.status}`
+      );
     }
 
     const content = payload.candidates?.[0]?.content?.parts
       ?.map(part => part.text || '')
       .join('');
 
-    if (!content) throw new Error('Gemini вернул пустой ответ');
+    if (!content) {
+      throw new Error('Gemini вернул пустой ответ');
+    }
+
     return JSON.parse(content);
   }
 
   async function callGroq() {
     const key = process.env.GROQ_API_KEY;
-    if (!key) throw new Error('GROQ_API_KEY не настроен');
+
+    if (!key) {
+      throw new Error('GROQ_API_KEY не настроен');
+    }
 
     const model = process.env.GROQ_MODEL || 'openai/gpt-oss-20b';
+
     const response = await fetch(
       'https://api.groq.com/openai/v1/chat/completions',
       {
@@ -511,26 +631,20 @@ ${text}`;
     );
 
     const payload = await response.json();
+
     if (!response.ok) {
-      throw new Error(payload.error?.message || `Groq HTTP ${response.status}`);
+      throw new Error(
+        payload.error?.message || `Groq HTTP ${response.status}`
+      );
     }
 
     const content = payload.choices?.[0]?.message?.content;
-    if (!content) throw new Error('Groq вернул пустой ответ');
-    return JSON.parse(content);
-  }
 
-  function fallbackVehicleMentions(sourceText) {
-    const found = [];
-    const pattern = /(?:^|[^\p{L}\p{N}_])(?:куплю|покупаю|продам|продаю|обменяю|арендую|сдам)\s+([A-Z][A-Za-z0-9-]*(?:\s+[A-Z0-9][A-Za-z0-9-]*){0,2})/giu;
-    let match;
-
-    while ((match = pattern.exec(sourceText)) !== null) {
-      const phrase = match[1].trim();
-      if (phrase.length >= 3) found.push(phrase);
+    if (!content) {
+      throw new Error('Groq вернул пустой ответ');
     }
 
-    return found;
+    return JSON.parse(content);
   }
 
   function validateResult(result) {
@@ -546,97 +660,112 @@ ${text}`;
     }
 
     for (const item of result.violations) {
-      if (!item || typeof item.rule !== 'string' || typeof item.reason !== 'string') {
+      if (
+        !item ||
+        typeof item.rule !== 'string' ||
+        typeof item.reason !== 'string'
+      ) {
         throw new Error('Некорректный формат нарушений');
       }
     }
 
-    if (!Array.isArray(result.vehicle_mentions)) result.vehicle_mentions = [];
-    result.vehicle_mentions = result.vehicle_mentions
-      .filter(item => item && typeof item.text === 'string' && item.text.trim())
-      .map(item => ({ text: item.text.trim() }));
-
-    for (const candidate of fallbackVehicleMentions(text)) {
-      if (!result.vehicle_mentions.some(item => normalizeForMatch(item.text) === normalizeForMatch(candidate))) {
-        result.vehicle_mentions.push({ text: candidate });
-      }
-    }
-    result.vehicle_mentions = result.vehicle_mentions.slice(0, 5);
-
     if (!result.corrected_text.trim()) {
       result.corrected_text = text.trim();
       result.warning = true;
-      result.explanation += '\nИИ не сформировал исправленный вариант. Показан исходный текст для ручной проверки.';
+      result.explanation +=
+        '\nИИ не сформировал исправленный вариант. Показан исходный текст.';
     }
 
     result.corrected_text = normalizeMail(result.corrected_text);
 
     if (result.corrected_text.length > safeLimit) {
       result.warning = true;
-      result.explanation += `\nИсправленный текст превышает лимит ${safeLimit} символов; требуется сокращение редактором.`;
+      result.explanation +=
+        `\nИсправленный текст превышает лимит ${safeLimit} символов.`;
     }
 
     return result;
   }
 
-  async function applyWikiVehicleChecks(result) {
-    const mentions = [...new Set(result.vehicle_mentions.map(item => item.text))];
+  async function applyWikiVehicleChecks(result, wikiPromise, sourceMentions) {
+    const checks = await wikiPromise;
 
-    if (!mentions.length) {
-      result.wiki_vehicle_checks = [];
-      return result;
-    }
+    result.vehicle_mentions = mergeMentions(
+      result.vehicle_mentions,
+      sourceMentions
+    );
 
-    const checks = await Promise.all(mentions.map(checkVehicleInWiki));
     result.wiki_vehicle_checks = checks;
 
     for (const check of checks) {
       if (check.status === 'matched') {
-        const previousText = result.corrected_text;
         result.corrected_text = replaceVehicleName(
           result.corrected_text,
           check.mention,
           check.official_name
         );
 
+        // Если ИИ не сохранил исходное название, добавляем официальное.
         if (
-          previousText === result.corrected_text &&
-          !normalizeForMatch(previousText).includes(normalizeForMatch(check.official_name))
+          !normalizeForMatch(result.corrected_text).includes(
+            normalizeForMatch(check.official_name)
+          )
         ) {
-          result.warning = true;
-          result.violations.push({
-            rule: 'Majestic Wiki',
-            reason: `Автомобиль «${check.mention}» найден как «${check.official_name}», но исправленный текст ИИ уже изменил исходное название. Проверьте черновик вручную. ${check.url}`
-          });
-        } else {
-          result.explanation += `${result.explanation ? '\n' : ''}Проверка транспорта по Majestic Wiki: ${check.mention} → ${check.official_name}. ${check.url}`;
+          result.corrected_text =
+            `${result.corrected_text} ${check.official_name}`;
         }
+
+        result.explanation +=
+          `${result.explanation ? '\n' : ''}` +
+          `Проверка Majestic Wiki: ${check.mention} → ${check.official_name}. ` +
+          `ID: ${check.unique_id}. ${check.url}`;
       } else {
         result.warning = true;
+
         result.violations.push({
           rule: 'Majestic Wiki',
-          reason: check.message + (check.error ? ` Детали: ${check.error}` : '')
+          reason:
+            check.message +
+            (check.error ? ` Детали: ${check.error}` : '')
         });
-        result.explanation += `${result.explanation ? '\n' : ''}${check.message}`;
+
+        result.explanation +=
+          `${result.explanation ? '\n' : ''}${check.message}`;
       }
     }
 
     result.corrected_text = normalizeMail(result.corrected_text);
+
     if (result.corrected_text.length > safeLimit) {
       result.warning = true;
-      result.explanation += `\nПосле нормализации названия автомобиля текст превышает лимит ${safeLimit} символов.`;
+      result.explanation +=
+        `\nПосле проверки транспорта текст превышает лимит ${safeLimit} символов.`;
     }
 
     return result;
   }
+
+  // Проверка Wiki запускается независимо от Gemini и Groq.
+  const sourceMentions = fallbackVehicleMentions(text);
+
+  const wikiPromise = Promise.all(
+    sourceMentions.map(checkVehicleInWiki)
+  );
 
   const errors = [];
 
   if (process.env.GEMINI_API_KEY) {
     try {
       const result = validateResult(await callGemini());
+
       result.provider = 'Gemini';
-      await applyWikiVehicleChecks(result);
+
+      await applyWikiVehicleChecks(
+        result,
+        wikiPromise,
+        sourceMentions
+      );
+
       return res.status(200).json(result);
     } catch (error) {
       errors.push(`Gemini: ${error.message}`);
@@ -648,12 +777,20 @@ ${text}`;
   if (process.env.GROQ_API_KEY) {
     try {
       const result = validateResult(await callGroq());
+
       result.provider = 'Groq';
       result.warning = true;
+
       result.explanation =
         (result.explanation ? result.explanation + '\n' : '') +
-        'Внимание: основной сервис Gemini недоступен. Проверка выполнена резервным сервисом Groq.';
-      await applyWikiVehicleChecks(result);
+        'Внимание: Gemini недоступен. Проверка выполнена резервным сервисом Groq.';
+
+      await applyWikiVehicleChecks(
+        result,
+        wikiPromise,
+        sourceMentions
+      );
+
       return res.status(200).json(result);
     } catch (error) {
       errors.push(`Groq: ${error.message}`);
@@ -662,9 +799,19 @@ ${text}`;
     errors.push('Groq: отсутствует GROQ_API_KEY');
   }
 
+  // Даже если ИИ недоступен, не теряем результат проверки Wiki.
+  const wikiChecks = await wikiPromise;
+
   console.error('Weazel AI providers failed:', errors);
 
   return res.status(502).json({
-    error: 'ИИ-проверка временно недоступна. Gemini и Groq не смогли обработать объявление. Попробуйте позже.'
+    error: 'ИИ-проверка временно недоступна. Gemini и Groq не смогли обработать объявление.',
+    corrected_text: normalizeMail(text.trim()),
+    reject: false,
+    warning: true,
+    explanation: 'Показан исходный текст. Проверка ИИ не состоялась.',
+    violations: [],
+    vehicle_mentions: sourceMentions.map(text => ({ text })),
+    wiki_vehicle_checks: wikiChecks
   });
 }
