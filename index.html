@@ -14,6 +14,32 @@ body{background:radial-gradient(ellipse at 12% 8%,#263b64aa,transparent 40%),rad
 .panel{background:linear-gradient(145deg,#19283aef,#0c1522f5 72%,#21182be8);border-color:#354a63aa;box-shadow:0 18px 55px #0005;animation:wnRise .45s ease both}
 button{transition:transform .2s,box-shadow .2s}button:hover{transform:translateY(-2px)}button.primary{background:linear-gradient(115deg,#ff5368,#b72d62 55%,#7431a7);animation:wnPulse 4s ease-in-out infinite}.logo{background:linear-gradient(140deg,#ff7180,#a32b68 55%,#6335a8);box-shadow:0 0 34px #ff405366}
 .service-panel{margin-top:12px;padding:13px;border:1px solid #344b65;border-radius:12px;background:linear-gradient(130deg,#0d1928dd,#171528dd)}.service-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}.service-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.service-card{min-width:0;padding:10px;border:1px solid #34465d;border-radius:10px;background:#ffffff06}.service-card b{font-size:11px}.service-card small{display:block;color:var(--muted);font-size:10px;margin-top:5px;white-space:pre-wrap;overflow-wrap:anywhere}.service-card.ok{border-color:#32765a88}.service-card.error{border-color:#a64b5d99}.service-card.review{border-color:#9a783c99}.service-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.service-links a{color:#a9c9f5;font-size:10px}@media(max-width:760px){.service-grid{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+:root{--bg:#080b10;--panel:#101720;--panel2:#141e29;--line:#253443;--red:#ff4053;--muted:#91a1b2;--radius:16px}
+body{background:radial-gradient(ellipse at 68% -18%,#20334b 0,transparent 38%),radial-gradient(ellipse at 0 100%,#1b1524 0,transparent 34%),#080b10;letter-spacing:.005em}
+.sidebar{background:rgba(9,13,19,.9);backdrop-filter:blur(18px);border-right-color:#263545}.logo{box-shadow:0 0 28px #e43b4650,0 7px 22px #a91f2b55}
+.panel{background:linear-gradient(145deg,rgba(20,29,40,.96),rgba(12,18,26,.97));border-color:#263747;box-shadow:0 12px 40px #0003;transition:border-color .22s,transform .22s,box-shadow .22s}.panel:hover{border-color:#52718d;box-shadow:0 16px 42px #0005,0 0 28px #53799b12}
+.nav button{transition:background .2s,border-color .2s,transform .2s}.nav button:hover{transform:translateX(2px);background:linear-gradient(100deg,#25384b88,#28191d88);border-color:#40566c}
+button{transition:all .18s ease}button.primary{box-shadow:0 6px 22px #e43b4633}
+textarea,input,select{background:#0a1119;border-color:#2b3c4d}textarea:focus,input:focus,select:focus{border-color:#ff5363;box-shadow:0 0 0 3px #ff40531a}.result{background:#0a1119;border-color:#2b3c4d}
+.coming-soon{min-height:380px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;position:relative}
+.coming-soon:before{content:"";position:absolute;width:420px;height:420px;border-radius:50%;border:1px solid #36506b55;box-shadow:0 0 90px #456c9b18,inset 0 0 90px #456c9b12;transition:box-shadow .35s,border-color .35s}.coming-soon:hover:before{border-color:#6b91b6aa;box-shadow:0 0 110px #456c9b35,inset 0 0 110px #456c9b24}
+.coming-orbit{width:100px;height:100px;border-radius:28px;display:grid;place-items:center;background:linear-gradient(145deg,#ff4357,#6f233d);font-size:28px;font-weight:900;box-shadow:0 0 55px #ff405344;margin-bottom:26px;transition:transform .3s,box-shadow .3s;z-index:1}.coming-soon .eyebrow,.coming-soon h2,.coming-soon p,.soon-pill{z-index:1}.coming-soon h2{font-size:28px;margin:9px 0}.coming-soon:hover .coming-orbit{transform:translateY(-3px) rotate(-3deg);box-shadow:0 0 70px #ff405366}
+.soon-pill{display:flex;align-items:center;gap:8px;border:1px solid #3a5369;background:#152536;color:#b8d7f4;padding:8px 14px;border-radius:30px;font-size:10px;letter-spacing:.18em;font-weight:800}.soon-pill i,.live-dot{width:7px;height:7px;border-radius:50%;background:#66d69b;box-shadow:0 0 12px #66d69b;display:inline-block;animation:pulse 1.8s infinite}
+.sidebar-schedule{margin-top:14px;padding:12px 11px 9px;border:1px solid #31475b;border-radius:13px;background:linear-gradient(145deg,#132233,#0b121c);box-shadow:inset 0 1px #ffffff08;transition:border-color .25s,background .25s,box-shadow .25s}.sidebar-schedule:hover{border-color:#6385a5;background:linear-gradient(125deg,#1b344c,#101a29 58%,#241a2c);box-shadow:0 0 0 1px #6689aa22,0 12px 30px #0005}
+.schedule-top{display:flex;align-items:center;gap:8px;color:#9eb2c6;font-size:9px;letter-spacing:.16em;font-weight:850}.schedule-top b{margin-left:auto;color:#f1f5f9;font-size:10px}.moscow-clock{font-size:25px;font-weight:800;letter-spacing:.06em;font-variant-numeric:tabular-nums;margin:4px 0 8px;color:#f4f8fc}
+.schedule-row{display:flex;align-items:center;gap:9px;padding:7px 0;border-top:1px solid #263747}.schedule-mark{width:7px;height:7px;border-radius:50%;flex:none}.schedule-mark.green{background:#62d89b;box-shadow:0 0 10px #62d89b88}.schedule-mark.red{background:#ff6574;box-shadow:0 0 10px #ff657488}.schedule-row-label{display:grid;gap:1px}.schedule-row small{font-size:9px;letter-spacing:.12em;color:#93a5b6}.schedule-row strong{font-size:14px;font-variant-numeric:tabular-nums}.schedule-row em{margin-left:auto;font-style:normal;font-size:10px;color:#b7c8d8;font-variant-numeric:tabular-nums}
+.schedule-open{width:100%;display:block;text-align:left;color:inherit;font:inherit;cursor:pointer;position:relative;overflow:hidden;isolation:isolate;border:1px solid #3b5870;background:linear-gradient(135deg,#13283a,#101b2a 52%,#211b31);box-shadow:inset 0 1px #ffffff12,0 8px 22px #0003}.schedule-open:before{content:"";position:absolute;inset:-80% -45%;z-index:-1;background:linear-gradient(110deg,transparent 35%,#7dc9ff16 46%,#ffffff20 50%,#ff7b9b16 54%,transparent 66%);transform:translateX(-65%) rotate(8deg);transition:transform .75s ease;pointer-events:none}.schedule-open:hover{border-color:#82b9df;background:linear-gradient(130deg,#1a3b52,#17283d 50%,#33243c);box-shadow:0 0 0 1px #76bce833,0 0 28px #55a9e52b,0 14px 34px #0006;transform:translateY(-2px)}.schedule-open:hover:before{transform:translateX(65%) rotate(8deg)}
+.schedule-open-hint{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid #ffffff13;color:#91c9ef;font-size:8px;font-weight:850;letter-spacing:.13em;opacity:.8}.schedule-open-hint span{font-size:13px}
+.schedule-modal{padding:22px}.schedule-modal-backdrop{position:absolute;inset:0;background:#03070dcc;backdrop-filter:blur(9px)}.schedule-modal-card{position:relative;width:min(680px,100%);max-height:min(86vh,850px);overflow:auto;border:1px solid #38536a;border-radius:20px;padding:24px;background:linear-gradient(145deg,#142435f5,#0b111bf7 70%,#1b1727f5);box-shadow:0 25px 90px #000a,0 0 55px #4c9bd01c}
+.schedule-modal-head{display:flex;justify-content:space-between;gap:18px;align-items:flex-start}.schedule-modal-head h2{margin:5px 0 2px;font-size:25px}.schedule-modal-head p{margin:0;color:#9aabba;font-size:12px}.schedule-close{width:36px;height:36px;padding:0;border-radius:10px;background:#ffffff09;border-color:#ffffff18;color:#b9c9d8}
+.schedule-live-line{display:flex;align-items:center;gap:9px;margin:22px 0 15px;padding:12px 14px;border:1px solid #344d62;border-radius:12px;background:#ffffff06;color:#9eb3c5;font-size:10px;letter-spacing:.12em;font-weight:800}.schedule-live-line strong{margin-left:auto;color:#f4f8fc;font-size:18px;font-variant-numeric:tabular-nums}.schedule-modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.schedule-type-card{border:1px solid #ffffff16;border-radius:14px;padding:15px;background:#ffffff06}.schedule-type-title{display:flex;align-items:center;gap:9px;font-size:13px}.schedule-type-title i{width:8px;height:8px;border-radius:50%;background:#61d89a;box-shadow:0 0 12px #61d89a88}.red-card .schedule-type-title i{background:#ff6574;box-shadow:0 0 12px #ff657488}
+.schedule-slots{margin:16px 0 9px;font-size:17px;font-weight:850;color:#eaf3fa}.schedule-slots span{color:#64839c}.schedule-type-card p{margin:0;color:#9aabba;font-size:11px;line-height:1.55}.schedule-next-block{margin-top:19px;border:1px solid #ffffff14;border-radius:14px;overflow:hidden}.schedule-next-head{padding:11px 14px;color:#8da7bc;font-size:9px;font-weight:850;letter-spacing:.16em;background:#ffffff05}
+.schedule-upcoming{display:grid;grid-template-columns:1fr 1fr;gap:0}.upcoming-item{display:flex;align-items:center;gap:9px;padding:11px 14px;border-top:1px solid #ffffff0d}.upcoming-item:nth-child(odd){border-right:1px solid #ffffff0d}.upcoming-item i{width:7px;height:7px;border-radius:50%;background:#61d89a;flex:none}.upcoming-item.sms i{background:#ff6574}.upcoming-item span{color:#9eafbf;font-size:10px}.upcoming-item strong{margin-left:auto;color:#eef5fb;font-size:13px;font-variant-numeric:tabular-nums}.schedule-modal-foot{margin-top:14px;color:#75899b;font-size:10px}
+@keyframes pulse{50%{opacity:.45;box-shadow:0 0 3px #66d69b}}@keyframes modalFade{from{opacity:0}to{opacity:1}}@keyframes modalRise{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}.schedule-modal.open{display:flex;animation:modalFade .2s ease both}.schedule-modal.open .schedule-modal-card{animation:modalRise .28s cubic-bezier(.2,.8,.2,1) both}
+@media(max-width:900px){.side-foot{display:none}}@media(max-width:600px){.schedule-modal{padding:10px}.schedule-modal-card{padding:17px}.schedule-modal-grid,.schedule-upcoming{grid-template-columns:1fr}.upcoming-item:nth-child(odd){border-right:0}.coming-soon{min-height:300px}}
+@media(prefers-reduced-motion:reduce){button,.panel,.sidebar-schedule,.live-dot{animation:none!important;transition:none!important}}
+
 </style>
 </head>
 <body>
@@ -27,23 +53,31 @@ button{transition:transform .2s,box-shadow .2s}button:hover{transform:translateY
   <button data-page="settings"><span class="ico">⚙</span>Настройки</button>
   <button data-page="events"><span class="ico">✦</span>Event Department</button>
  </nav></div>
- <div class="side-foot"><b>WEAZEL / INTERNAL</b>Инструменты редакции штата<br>Majestic RP · Orlando
-  <button class="schedule-widget" id="scheduleWidget" type="button" aria-haspopup="dialog" aria-controls="scheduleModal">
-   <small>● РАСПИСАНИЕ PR · МСК</small><div class="clock" id="moscowClock">--:--:--</div>
-   <span>Зелёный эфир: <b id="nextGreen">--:--</b></span><span>SMS PR: <b id="nextSms">--:--</b></span>
-   <small class="schedule-hint">Открыть полный график ↗</small>
-  </button>
- </div>
+  <div class="side-foot"><b>WEAZEL / INTERNAL</b>Инструменты редакции штата<br>Majestic RP · Orlando
+   <button type="button" class="sidebar-schedule schedule-open" id="scheduleWidget" aria-haspopup="dialog" aria-controls="scheduleModal" title="Открыть полный график PR">
+    <span class="schedule-top"><span class="live-dot"></span><span>РАСПИСАНИЕ PR</span><b>МСК</b></span>
+    <span class="moscow-clock" id="moscowClock">--:--:--</span>
+    <span class="schedule-row"><span class="schedule-mark green"></span><span class="schedule-row-label"><small>ЭФИР PR</small><strong id="nextGreen">--:--</strong></span><em id="greenCountdown">—</em></span>
+    <span class="schedule-row"><span class="schedule-mark red"></span><span class="schedule-row-label"><small>SMS PR</small><strong id="nextSms">--:--</strong></span><em id="smsCountdown">—</em></span>
+    <span class="schedule-open-hint">ОТКРЫТЬ ПОЛНЫЙ ГРАФИК <span>↗</span></span>
+   </button>
+  </div>
 </aside>
-<div class="schedule-modal" id="scheduleModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="scheduleTitle">
- <div class="schedule-backdrop" data-schedule-close></div>
- <section class="schedule-card"><div class="schedule-head"><div><div class="eyebrow">WEAZEL / PR TIMETABLE</div><h2 id="scheduleTitle">Полный график PR</h2><p>Время указано по Москве</p></div><button id="scheduleClose" type="button" aria-label="Закрыть">✕</button></div>
-  <div class="schedule-grid"><article><b>Зелёный эфир PR</b><strong>00 · 10 · 20 · 30 · 40 · 50</strong><small>Каждые десять минут.</small></article><article><b>SMS PR</b><strong>02 · 04 · 06 · 08 · 12 · 14 · 16 · 18 · …</strong><small>Чётные минуты, не кратные десяти.</small></article></div>
-  <h3>Ближайшие публикации</h3><div id="scheduleUpcoming" class="schedule-upcoming"></div>
- </section>
-</div>
+ <div class="schedule-modal" id="scheduleModal" role="dialog" aria-modal="true" aria-labelledby="scheduleTitle" aria-hidden="true">
+  <div class="schedule-modal-backdrop" data-schedule-close></div>
+  <section class="schedule-modal-card">
+   <div class="schedule-modal-head"><div><div class="eyebrow">WEAZEL / PR TIMETABLE</div><h2 id="scheduleTitle">Полный график PR</h2><p>Расписание публикаций по московскому времени</p></div><button class="schedule-close" id="scheduleClose" type="button" aria-label="Закрыть">✕</button></div>
+   <div class="schedule-live-line"><span class="live-dot"></span><span>ТЕКУЩЕЕ ВРЕМЯ МСК</span><strong id="modalMoscowClock">--:--:--</strong></div>
+   <div class="schedule-modal-grid">
+    <article class="schedule-type-card green-card"><div class="schedule-type-title"><i></i><b>Зелёный эфир PR</b></div><div class="schedule-slots">00 <span>·</span> 10 <span>·</span> 20 <span>·</span> 30 <span>·</span> 40 <span>·</span> 50</div><p>Каждые 10 минут, в начале каждой десятой минуты часа.</p></article>
+    <article class="schedule-type-card red-card"><div class="schedule-type-title"><i></i><b>SMS PR</b></div><div class="schedule-slots">02 <span>·</span> 04 <span>·</span> 06 <span>·</span> 08 <span>·</span> 12 <span>·</span> 14 <span>·</span> 16 <span>·</span> 18 <span>·</span> …</div><p>Чётные минуты, не кратные десяти. Например: 02, 04, 06, 08, 12, 14.</p></article>
+   </div>
+   <div class="schedule-next-block"><div class="schedule-next-head">БЛИЖАЙШИЕ ПУБЛИКАЦИИ</div><div id="scheduleUpcoming" class="schedule-upcoming"></div></div>
+   <div class="schedule-modal-foot">График основан на ППО, пункт 2.1. Все времена указаны по МСК.</div>
+  </section>
+ </div>
 <main class="main">
- <header class="top"><div><div class="eyebrow">Редакционный центр / Majestic RP Orlando</div><h1 id="pageTitle">Редактор объявлений</h1></div><div class="status">● ИИ + Majestic Wiki</div></header>
+ <header class="top"><div><div class="eyebrow">Редакционный центр / Majestic RP Orlando</div><h1 id="pageTitle">Редактор объявлений</h1></div><div class="status">● Локальная рабочая сессия</div></header>
  <section class="page active" id="editor">
   <p class="sub">Исправление текста, распознавание контактов и проверка по переданному ПРО.</p>
   <div class="editor-grid">
@@ -62,12 +96,16 @@ button{transition:transform .2s,box-shadow .2s}button:hover{transform:translateY
   </div>
   <details class="panel history"><summary>История последних проверок</summary><div id="history" class="history-list"><div class="empty-note">История пока пуста.</div></div></details>
  </section>
- <section class="page" id="news"><div class="panel placeholder"><div class="eyebrow">WEAZEL NEWS / NEWS DEPARTMENT</div><h2>News Department</h2><p>Раздел зарезервирован для будущего модуля.</p></div></section>
- <section class="page" id="events"><div class="panel placeholder"><div class="eyebrow">WEAZEL NEWS / EVENT DEPARTMENT</div><h2>Event Department</h2><p>Раздел зарезервирован для будущего модуля.</p></div></section>
+  <section class="page" id="news">
+   <div class="coming-soon panel"><div class="coming-orbit"><span>WN</span></div><div class="eyebrow">WEAZEL NEWS / NEWS DEPARTMENT</div><h2 class="section-title">News Department</h2><p class="sub">Рабочие инструменты отдела появятся здесь позже.</p><span class="soon-pill"><i></i> СКОРО</span></div>
+  </section>
+  <section class="page" id="events">
+   <div class="coming-soon panel"><div class="coming-orbit"><span>ED</span></div><div class="eyebrow">WEAZEL NEWS / EVENT DEPARTMENT</div><h2 class="section-title">Event Department</h2><p class="sub">Планировщик мероприятий и инструменты отдела появятся здесь позже.</p><span class="soon-pill"><i></i> СКОРО</span></div>
+  </section>
  <section class="page" id="rules">
   <p class="sub">Краткий справочник основных требований. Полный переданный регламент хранится в настройках редактора.</p>
   <div class="panel"><input id="ruleSearch" placeholder="Поиск по пункту или теме"><div class="chips"><span class="chip">Лимит 300 символов</span><span class="chip">До 2 контактов</span><span class="chip">Без тегов</span><span class="chip">Почта: только если указана</span></div></div>
-  <div class="rule-layout"><div class="panel rule-cats" id="ruleCats"><button class="active" data-cat="all">Все правила</button><button data-cat="contact">Контакты</button><button data-cat="transport">Транспорт</button><button data-cat="property">Недвижимость</button><button data-cat="items">Предметы</button><button data-cat="banned">Запрещённое</button><button data-cat="general">Общие требования</button></div><div class="panel"><div class="panel-head"><h3>Справочник</h3><span id="ruleCount" class="hint"></span></div><div class="rule-list" id="ruleList"></div></div></div>
+   <div class="rule-layout"><div class="panel rule-cats" id="ruleCats"><button class="active" data-cat="all">Все правила</button><button data-cat="transport">Транспорт</button><button data-cat="property">Недвижимость</button><button data-cat="items">Одежда / предметы</button><button data-cat="services">Услуги / набор</button><button data-cat="banned">Запрещённое</button><button data-cat="general">Общие требования</button><button data-cat="ppo">ППО / публикация</button></div><div class="panel"><div class="panel-head"><h3>Справочник правил</h3><span id="ruleCount" class="hint"></span></div><div class="rule-list" id="ruleList"></div></div></div>
  </section>
  <section class="page" id="settings">
   <p class="sub">Настройки и текст регламента, который передаётся серверной ИИ-проверке.</p>
@@ -226,7 +264,8 @@ function normalizeText(raw){
  s=normalizeMail(s);
  s=s.replace(/([^.!?])\s+(Почта:|Бюджет:|Цена:)/gi,'$1. $2');
  // Приводим поле цены/бюджета к единому виду, не придумывая сумму.
- s=s.replace(/(^|[^а-яёa-z])бюджет\s+свободный/gi,'$1Бюджет: свободный').replace(/(^|[^а-яёa-z])цена\s+договорная/gi,'$1Цена: договорная');
+  s=s.replace(/(^|[^а-яёa-z])бюджет\s*[:：-]?\s*свобод(?:ный)?(?=$|[^а-яёa-z])/gi,'$1Бюджет: свободный');
+  s=s.replace(/(^|[^а-яёa-z])цена\s*[:：-]?\s*договорная(?=$|[^а-яёa-z])/gi,'$1Цена: договорная');
  s=s.replace(/(^|[^а-яёa-z])(бюджет|цена)\s+(?=\d)/gi,'$1$2: ');
  s=s.replace(/(^|[^а-яёa-z])(Бюджет|Цена):\s*(\d[\d.]*)\$?/gi,(_,prefix,label,amount)=>{const digits=amount.replace(/\./g,'');const grouped=digits.replace(/\B(?=(\d{3})+(?!\d))/g,'.');return `${prefix}${label.toLocaleLowerCase('ru-RU')==='бюджет'?'Бюджет':'Цена'}: ${grouped}$`;});
  s=s.replace(/([^.!?])\s+(Почта:|Бюджет:|Цена:)/gi,'$1. $2');
@@ -329,7 +368,7 @@ $('check').addEventListener('click',async()=>{
   if(data.ai_unavailable){
    const local=localCheck(raw);
    showResult({text:draft,bad:local.bad,warning:true,notes:local.notes||'ИИ временно недоступен; автоматическое редактирование не выполнено.'});
-   $('resultStatus').textContent='ИИ не выполнил редактирование';
+   $('resultStatus').textContent='Локальная обработка · ИИ недоступен';
    return;
   }
   const notes=[data.explanation||'',...violations.map(v=>'Пункт '+v.rule+': '+v.reason)].filter(Boolean).join('\n');
@@ -356,19 +395,31 @@ $('clear').onclick=()=>{
 };
 $('copyResult').onclick=()=>copyText(lastResult);
 const RULES=[
- ['contact','1.4–1.6','Контакты','Почта нормализуется в username.ds.gg только если человек сам её указал. Не добавляй адрес автоматически; телефон и исключения учитываются отдельно.'],
- ['general','1.7','Телефон','Допустимые варианты номера: X, XX, XXX, XXXX и варианты с дефисом. Автоматически прикреплённый номер учитывается как контакт.'],
- ['general','1.8–1.9','Цена и лимит','Для цены — сумма или «договорная»; для бюджета — сумма или «свободный». Лимит объявления — 300 символов.'],
- ['general','1.13–1.14','Формат','«Возможен торг» допустимо; «Торг уместен» и «Торг есть» запрещены. Теги в редакторе не используются.'],
- ['transport','2.18 / 4.1.1','Название транспорта','Нужно полное название с маркетплейса. Неизвестная модель не угадывается, а отправляется на ручную сверку.'],
- ['transport','3.2 / 3.5','Транспорт','Купля/продажа транспорта разрешена. Сдача транспорта в аренду разрешена при соблюдении остальных требований.'],
- ['property','3.1 / 2.27','Недвижимость','Купля и продажа недвижимости разрешены. Аренда недвижимости запрещена.'],
- ['property','4.1.5','Номер объекта','При продаже дома, бизнеса или банкомата требуется номер. При покупке номер не обязателен.'],
- ['items','2.3 / 2.18','Предметы','Один товар в одном объявлении; нужно конкретное полное название с маркетплейса.'],
- ['banned','2.1–2.2','Оружие и наркотики','Запрещено упоминание и купля/продажа оружия, боеприпасов и наркотических веществ с учётом исключений регламента.'],
- ['banned','2.4–2.7','Прочие запреты','Запрещены криминальная терминология, азартные игры, интимные и криминальные услуги.'],
- ['banned','2.8 / 2.23','CAPS и эмодзи','Запрещены CAPS (кроме названий семей), смайлы и эмодзи.'],
- ['general','ППО 1.1','Порядок отказа','Сначала объявление редактируется. Если исправление невозможно, сотрудник отказывает и указывает конкретный пункт ПРО.']
+ ['general','1.2','Грамотность','Без грамматических, пунктуационных и фактических ошибок. ООС-информация запрещена.'],
+ ['general','1.4–1.6','Контактные данные','Почта нормализуется в username.ds.gg только если человек сам её указал. Максимум два контакта; автоматически прикреплённый номер учитывается.'],
+ ['general','1.7','Формат телефона','Допустимые варианты: X, XX, XXX, XXXX и варианты с дефисом.'],
+ ['general','1.8–1.9','Цена и лимит','Цена — сумма или «договорная»; бюджет — сумма или «свободный». Денежные разряды разделяются точками. Лимит — 300 символов.'],
+ ['general','1.13–1.15','Формат объявления','Допустимо «Возможен торг». «Торг уместен» и «Торг есть» запрещены. Тип определяется содержанием, теги не используются.'],
+ ['transport','4.1.2–4.1.4','Транспорт','Формы: «Куплю… Бюджет», «Продам… Цена», «Сдам в аренду… Цена», «Возьму в аренду… Бюджет». Марки пишутся на английском без кавычек.'],
+ ['transport','2.18','Полное название транспорта','Название транспортного средства должно соответствовать карточке Majestic Wiki. При неоднозначном совпадении нужна ручная сверка.'],
+ ['transport','3.2 / 3.5','Операции с транспортом','Купля и продажа транспорта разрешены. В аренду можно сдавать только транспортные средства.'],
+ ['property','4.1.5','Продажа недвижимости и бизнеса','При продаже недвижимости, бизнеса и банкомата указывается номер объекта. При покупке номер не обязателен.'],
+ ['property','3.1 / 2.27','Операции с недвижимостью','Купля и продажа недвижимости разрешены. Сдача недвижимости в аренду запрещена.'],
+ ['items','2.3','Один товар','Нельзя покупать или продавать более одного товара в одном объявлении. Один предмет — один цвет.'],
+ ['items','2.18','Название предмета','Название должно полностью соответствовать названию предмета на маркетплейсе.'],
+ ['items','3.12','Сокращения','Разрешены только FT и ИП. «Кг», «шт», «г.м.» и другие сокращения нужно писать полностью.'],
+ ['items','1.15','Уровни улучшения','Кухня — количество конфорок; склад — количество полок; мастерская — количество рабочих мест.'],
+ ['services','4.3','Услуги','Обязательно указываются вид услуги и цена. Исключение — услуги за счёт бюджетных ассигнований.'],
+ ['services','4.2','Набор в семью / организацию','Нужно название без кавычек. Криминальные организации должны быть зарегистрированы, название — как в реестре.'],
+ ['services','3.7','Семьи и организации','Разрешён набор в семью или организацию с соблюдением требований регистрации и названия.'],
+ ['banned','2.1–2.2','Оружие и наркотики','Запрещено упоминание и купля/продажа оружия, спецсредств, боеприпасов и наркотических веществ с учётом исключений ПРО.'],
+ ['banned','2.4–2.7','Криминал и азартные игры','Запрещены криминальная терминология, интимные и криминальные услуги, реклама азартных игр.'],
+ ['banned','2.8 / 2.23','CAPS и эмодзи','Запрещены CAPS (кроме названий семей), смайлы и эмодзи, включая текстовые.'],
+ ['banned','2.10–2.12','Третьи лица и обращения','Запрещены личные обращения, приветы, упоминание третьих лиц и подача от имени другого гражданина.'],
+ ['banned','2.16 / 2.20','Оскорбления и антиреклама','Запрещены ненормативная лексика, оскорбления, провокационные темы и антиреклама.'],
+ ['banned','2.26–2.27','Поиск граждан и аренда','Запрещён поиск конкретного гражданина по персональным данным и аренда недвижимости.'],
+ ['ppo','ППО 1.1','Порядок отказа','Сначала объявление редактируется. Если исправление невозможно, сотрудник отказывает и указывает конкретный пункт ПРО.'],
+ ['ppo','ППО 2.1','Временные слоты PR','Зелёные эфиры PR — 00/10/20/30/40/50. SMS PR — чётные минуты, не кратные десяти. Для ED и HR действуют отдельные расписания.']
 ];
 let activeCategory='all';
 function renderRules(){const q=$('ruleSearch').value.trim().toLocaleLowerCase('ru-RU');const rows=RULES.filter(r=>(activeCategory==='all'||r[0]===activeCategory)&&(!q||r.join(' ').toLocaleLowerCase('ru-RU').includes(q)));$('ruleCount').textContent=rows.length+' правил';$('ruleList').innerHTML=rows.length?rows.map(r=>`<div class="rule"><small>Пункт ${escapeHtml(r[1])}</small><p><b>${escapeHtml(r[2])}.</b> ${escapeHtml(r[3])}</p></div>`).join(''):'<div class="empty-note">Ничего не найдено.</div>'}
@@ -383,8 +434,9 @@ $('systemPhoneAttached').checked=localStorage.getItem(STORAGE.phone)==='true';$(
 function moscowVirtualNow(){const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Moscow',hour:'2-digit',minute:'2-digit',second:'2-digit',year:'numeric',month:'2-digit',day:'2-digit',hourCycle:'h23'}).formatToParts(new Date());const v={};parts.forEach(p=>v[p.type]=p.value);return {clock:`${v.hour}:${v.minute}:${v.second}`,time:Date.UTC(Number(v.year),Number(v.month)-1,Number(v.day),Number(v.hour),Number(v.minute),Number(v.second))}}
 function nextPRSlot(base,kind){const d=new Date(base);const seconds=d.getUTCSeconds();d.setUTCSeconds(0,0);if(seconds>0)d.setUTCMinutes(d.getUTCMinutes()+1);for(let i=0;i<181;i++){const t=new Date(d.getTime()+i*60000),m=t.getUTCMinutes();if(kind==='green'?m%10===0:(m%2===0&&m%10!==0))return t}return d}
 function formatSlot(d){return `${String(d.getUTCHours()).padStart(2,'0')}:${String(d.getUTCMinutes()).padStart(2,'0')}`}
-function updateSchedule(){const now=moscowVirtualNow();$('moscowClock').textContent=now.clock;const green=nextPRSlot(now.time,'green'),sms=nextPRSlot(now.time,'sms');$('nextGreen').textContent=formatSlot(green);$('nextSms').textContent=formatSlot(sms);if($('scheduleModal').classList.contains('open'))renderScheduleUpcoming(now.time)}
-function renderScheduleUpcoming(base){const items=[];for(const kind of ['green','sms']){let cursor=base;for(let i=0;i<5;i++){const d=nextPRSlot(cursor,kind);items.push({kind,time:formatSlot(d),at:d.getTime()});cursor=d.getTime()+1000}}items.sort((a,b)=>a.at-b.at);$('scheduleUpcoming').innerHTML=items.slice(0,10).map(x=>`<div>${x.kind==='green'?'Зелёный эфир PR':'SMS PR'} <b>${x.time}</b></div>`).join('')}
+function countdown(ms){const seconds=Math.max(0,Math.ceil(ms/1000));if(seconds<60)return `через ${seconds} сек`;const minutes=Math.floor(seconds/60),rest=seconds%60;return rest?`через ${minutes} мин ${rest} сек`:`через ${minutes} мин`}
+function updateSchedule(){const now=moscowVirtualNow();$('moscowClock').textContent=now.clock;if($('modalMoscowClock'))$('modalMoscowClock').textContent=now.clock;const green=nextPRSlot(now.time,'green'),sms=nextPRSlot(now.time,'sms');$('nextGreen').textContent=formatSlot(green);$('nextSms').textContent=formatSlot(sms);$('greenCountdown').textContent=countdown(green.getTime()-now.time);$('smsCountdown').textContent=countdown(sms.getTime()-now.time);if($('scheduleModal').classList.contains('open'))renderScheduleUpcoming(now.time)}
+function renderScheduleUpcoming(base){const items=[];for(const kind of ['green','sms']){let cursor=base;for(let i=0;i<5;i++){const d=nextPRSlot(cursor,kind);items.push({kind,time:formatSlot(d),at:d.getTime()});cursor=d.getTime()+1000}}items.sort((a,b)=>a.at-b.at);$('scheduleUpcoming').innerHTML=items.slice(0,10).map(x=>`<div class="upcoming-item ${x.kind==='sms'?'sms':''}"><i></i><span>${x.kind==='green'?'ЭФИР PR':'SMS PR'}</span><strong>${x.time}</strong></div>`).join('')}
 function openSchedule(){const modal=$('scheduleModal');modal.classList.add('open');modal.setAttribute('aria-hidden','false');renderScheduleUpcoming(moscowVirtualNow().time);$('scheduleClose').focus()}
 function closeSchedule(){const modal=$('scheduleModal');modal.classList.remove('open');modal.setAttribute('aria-hidden','true');$('scheduleWidget').focus()}
 $('scheduleWidget').addEventListener('click',openSchedule);$('scheduleClose').addEventListener('click',closeSchedule);document.querySelectorAll('[data-schedule-close]').forEach(x=>x.addEventListener('click',closeSchedule));document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('scheduleModal').classList.contains('open'))closeSchedule()});
