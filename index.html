@@ -278,30 +278,82 @@ function localCheck(raw){
 
 function saveHistory(item){let h=[];try{h=JSON.parse(localStorage.getItem(STORAGE.history)||'[]')}catch{}h.unshift({...item,at:new Date().toLocaleString('ru-RU')});localStorage.setItem(STORAGE.history,JSON.stringify(h.slice(0,10)));renderHistory()}
 function renderHistory(){let h=[];try{h=JSON.parse(localStorage.getItem(STORAGE.history)||'[]')}catch{}$('history').innerHTML=h.length?h.map((x,i)=>`<div class="history-item"><div style="min-width:0"><strong>${escapeHtml(x.text||'Проверка без текста')}</strong><small>${escapeHtml(x.at||'')} · ${x.bad?'Отказ':'Проверено'}</small></div><button data-history="${i}">Копировать</button></div>`).join(''):'<div class="empty-note">История пока пуста.</div>';document.querySelectorAll('[data-history]').forEach(b=>b.onclick=()=>copyText(h[Number(b.dataset.history)].text))}
-function showResult(r,sourceLabel=''){
- lastResult=r.text||'';$('result').textContent=lastResult||'Черновик не сформирован';$('result').classList.toggle('empty',!lastResult);$('charCount').textContent=(lastResult.length)+' / '+getLimit()+' символов';$('resultStatus').textContent=r.bad?'Отказ в публикации':r.warning?'Есть замечания':'Проверено';$('comment').textContent=(r.notes||'Проверка завершена.')+(sourceLabel?'\n'+sourceLabel:'');$('comment').className='comment '+(r.bad?'bad':r.warning?'warn':'good');saveHistory({text:lastResult,bad:!!r.bad});}
-function filterStaleMailViolations(items){return (Array.isArray(items)?items:[]).filter(v=>!(/^1\.6(?:\.1)?$/.test(String(v.rule||'').trim())&&/username@ds\.gg|подпис|почта для связи/i.test(String(v.reason||''))));}
+function showResult(r){
+ lastResult=r.text||'';
+ $('result').textContent=lastResult||'Черновик не сформирован';
+ $('result').classList.toggle('empty',!lastResult);
+ $('charCount').textContent=lastResult.length+' / '+getLimit()+' символов';
+ $('resultStatus').textContent=r.bad?'Отказ в публикации':r.warning?'Есть замечания':'Проверено';
+ $('comment').textContent=r.notes||'Нарушений по объявлению не обнаружено.';
+ $('comment').className='comment '+(r.bad?'bad':r.warning?'warn':'good');
+ saveHistory({text:lastResult,bad:!!r.bad});
+}
+function renderServiceStatus(status){
+ const providers=Array.isArray(status?.providers)?status.providers:[];
+ const ai=status?.ai||{},wiki=status?.wiki||{};
+ const checks=Array.isArray(wiki.checks)?wiki.checks:[];
+ const label=x=>x==='ok'?'Доступен':x==='fallback'?'Резервный режим':x==='unavailable'?'Недоступен':x==='review'?'Нужна ручная сверка':x==='not_needed'?'Не требуется':'Ошибка';
+ const cls=x=>x==='ok'?'ok':x==='fallback'||x==='review'?'review':x==='error'||x==='unavailable'?'error':'';
+ const providerText=providers.map(p=>p.name+': '+label(p.status)+(p.message?' — '+p.message:'')).join('\n')||'Статус не получен.';
+ const wikiText=checks.length?checks.map(c=>c.mention+': '+(c.status==='matched'?'→ '+(c.official_name||'найдено'):(c.message||'нужна сверка'))+(c.error?'\n'+c.error:'')).join('\n'):'Проверка транспорта не требовалась.';
+ const links=checks.filter(c=>c.url).map(c=>'<a target="_blank" rel="noopener noreferrer" href="'+escapeHtml(c.url)+'">'+escapeHtml(c.official_name||'Открыть Wiki')+'</a>').join('');
+ $('serviceGrid').innerHTML=
+  '<div class="service-card '+cls(ai.status)+'"><b>ИИ-проверка</b><small>'+escapeHtml(label(ai.status)+(ai.provider?' · '+ai.provider:''))+'</small></div>'+
+  '<div class="service-card '+(providers.some(p=>p.status==='error')?'error':'ok')+'"><b>Gemini / Groq</b><small>'+escapeHtml(providerText)+'</small></div>'+
+  '<div class="service-card '+cls(wiki.status)+'"><b>Majestic Wiki</b><small>'+escapeHtml(label(wiki.status)+'\n'+wikiText)+'</small><div class="service-links">'+links+'</div></div>';
+ $('serviceSummary').textContent=ai.status==='unavailable'?'ИИ временно недоступен':ai.status==='fallback'?'Работает резервный ИИ':wiki.status==='unavailable'?'Wiki недоступна':wiki.status==='review'?'Требуется сверка транспорта':'Проверка завершена';
+}
+function filterStaleMailViolations(items){
+ return (Array.isArray(items)?items:[]).filter(v=>!(/^1\.6(?:\.1)?$/.test(String(v.rule||'').trim())&&/username@ds\.gg|подпис|почта для связи/i.test(String(v.reason||''))));
+}
 $('check').addEventListener('click',async()=>{
- const button=$('check'),raw=$('source').value.trim();if(!raw){toast('Введите объявление');return}
- button.disabled=true;button.textContent='Проверяю…';$('result').textContent='Проверяем объявление…';$('result').classList.add('empty');$('resultStatus').textContent='Проверка выполняется';$('comment').textContent='';
+ const button=$('check'),raw=$('source').value.trim();
+ if(!raw){toast('Введите объявление');return}
+ button.disabled=true;button.textContent='Проверяю…';
+ $('result').textContent='Проверяем объявление…';$('result').classList.add('empty');
+ $('resultStatus').textContent='Проверка выполняется';
+ $('comment').textContent='Проверяем содержание объявления…';
+ $('serviceSummary').textContent='Проверка выполняется';
  try{
-  // Предварительно приводим адрес к редакторскому формату до отправки серверному ИИ.
   const prepared=normalizeText(raw);
-  const response=await fetch('/api/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:prepared,rules:prepareRules($('rulesText').value),limit:getLimit(),systemPhoneAttached:$('systemPhoneAttached').checked})});
-  const data=await response.json();if(!response.ok)throw new Error(data.error||`HTTP ${response.status}`);
-  let draft=typeof data.corrected_text==='string'&&data.corrected_text.trim()?data.corrected_text:prepared;
-  draft=normalizeText(draft);
+  const response=await fetch('/api/review',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({text:prepared,rules:prepareRules($('rulesText').value),limit:getLimit(),systemPhoneAttached:$('systemPhoneAttached').checked})
+  });
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'HTTP '+response.status);
+  renderServiceStatus(data.service_status||{ai:{status:'unavailable'},providers:[],wiki:{status:'unavailable',checks:[]}});
+  const draft=normalizeText(data.corrected_text||prepared);
   const violations=filterStaleMailViolations(data.violations);
-  const rejection=!!data.reject;
-  const warning=!!data.warning||violations.length>0;
-  const explanation=[data.explanation||'',...violations.map(v=>`Пункт ${v.rule}: ${v.reason}`)].filter(Boolean).join('\n');
-  const r={text:draft,bad:rejection,warning,notes:explanation||'ИИ проверил объявление. Проверь точные названия и факты вручную.'};
-  showResult(r,`Проверка выполнена: ${data.provider||'серверный ИИ'}. Черновик показывается независимо от статуса публикации.`);
+  if(data.ai_unavailable){
+   const local=localCheck(raw);
+   showResult({text:draft,bad:local.bad,warning:true,notes:local.notes||'ИИ временно недоступен; автоматическое редактирование не выполнено.'});
+   $('resultStatus').textContent='ИИ не выполнил редактирование';
+   return;
+  }
+  const notes=[data.explanation||'',...violations.map(v=>'Пункт '+v.rule+': '+v.reason)].filter(Boolean).join('\n');
+  showResult({text:draft,bad:!!data.reject,warning:!!data.warning||violations.length>0,notes:notes||'Нарушений по объявлению не обнаружено.'});
  }catch(error){
-  const r=localCheck(raw);showResult(r,`Серверный ИИ недоступен: ${error.message}. Показан результат локальной проверки; спорные названия требуют ручной сверки.`);
- }finally{button.disabled=false;button.textContent='Проверить объявление'}
+  const local=localCheck(raw);
+  showResult({text:local.text,bad:local.bad,warning:true,notes:local.notes||'Не удалось выполнить серверную проверку.'});
+  renderServiceStatus({ai:{status:'unavailable'},providers:[{name:'Сервер API',status:'error',message:error.message}],wiki:{status:'unavailable',checks:[]}});
+  $('resultStatus').textContent='Локальная проверка · ИИ недоступен';
+ }finally{
+  button.disabled=false;button.textContent='Проверить объявление';
+ }
 });
-$('clear').onclick=()=>{$('source').value='';lastResult='';$('result').textContent='Здесь появится исправленный текст объявления.';$('result').classList.add('empty');$('charCount').textContent='0 / '+getLimit()+' символов';$('resultStatus').textContent='Ожидает проверки';$('comment').textContent='Черновик показывается даже при отказе.';$('comment').className='comment'};
+$('clear').onclick=()=>{
+ $('source').value='';lastResult='';
+ $('result').textContent='Здесь появится исправленный текст объявления.';
+ $('result').classList.add('empty');
+ $('charCount').textContent='0 / '+getLimit()+' символов';
+ $('resultStatus').textContent='Ожидает проверки';
+ $('comment').textContent='Здесь появятся только замечания к объявлению.';
+ $('comment').className='comment';
+ $('serviceSummary').textContent='Ожидает проверки';
+ $('serviceGrid').innerHTML='<div class="service-card"><b>ИИ-проверка</b><small>Ожидает проверки</small></div><div class="service-card"><b>Gemini / Groq</b><small>Ожидает проверки</small></div><div class="service-card"><b>Majestic Wiki</b><small>Ожидает проверки</small></div>';
+};
 $('copyResult').onclick=()=>copyText(lastResult);
 document.querySelectorAll('[data-template]').forEach(b=>b.onclick=()=>{const t={home:'Куплю дом. Бюджет: свободный. Почта: chishir.ds.gg',vehicle:'Куплю автомобиль марки Ferruccio Ursus. Бюджет: свободный. Почта: chishir.ds.gg',sale:'Продам автомобиль марки Ferruccio Ursus. Цена: договорная. Почта: chishir.ds.gg'};$('source').value=t[b.dataset.template]||''});
 
