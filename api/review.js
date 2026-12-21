@@ -47,6 +47,8 @@ export default async function handler(req, res) {
 - Если в исходном объявлении нет контакта, оставь его отсутствие как есть и укажи пункт 1.4 в нарушениях. Не используй примеры, имя игрока или случайный адрес.
 - Если контакт уже указан, сохрани его ровно один раз.
 - Если регламент противоречит этому формату, сообщи о конфликте.
+- Никогда не добавляй почту или телефон из примеров регламента, системных подсказок или догадок.
+- Оценивай бюджет и контакты по итоговому corrected_text. Не оставляй нарушение 1.8 или 1.4, если итоговый текст уже соответствует правилу.
 
 3. ПРЕДМЕТЫ И ТРАНСПОРТ
 - Не придумывай названия автомобилей, предметов, цены и характеристики.
@@ -189,6 +191,47 @@ ${text}`;
 
     result = result.replace(/почта\s+для\s+связи\s*:/giu, 'Почта:');
 
+    return result;
+  }
+
+  function sourceMailUsername(sourceText) {
+    const source = String(sourceText || '');
+    const labeled = source.match(/(?:^|[^\p{L}\p{N}_])почта(?:\s+для\s+связи)?\s*[:：-]?\s*([a-z0-9][a-z0-9._-]*?)(?:@ds\.gg|\.ds\.gg)?(?=$|[\s,.;!?])/iu);
+    if (labeled) return labeled[1].replace(/[._-]+$/g, '');
+    const explicit = source.match(/\b([a-z0-9][a-z0-9._-]*)(?:@ds\.gg|\.ds\.gg)\b/i);
+    return explicit ? explicit[1].replace(/[._-]+$/g, '') : '';
+  }
+
+  function enforceSourceMail(correctedText, sourceText) {
+    let output = String(correctedText || '');
+    const username = sourceMailUsername(sourceText);
+    output = output
+      .replace(/почта(?:\s+для\s+связи)?\s*[:：-]?\s*[a-z0-9][a-z0-9._-]*(?:@ds\.gg|\.ds\.gg)?/giu, '')
+      .replace(/\b[a-z0-9][a-z0-9._-]*(?:@ds\.gg|\.ds\.gg)\b/giu, '')
+      .replace(/\s+([,.!?])/g, '$1')
+      .replace(/\s{2,}/g, ' ')
+      .replace(/[.\s]+$/g, '')
+      .trim();
+    if (username) output = (output ? output + '. ' : '') + 'Почта: ' + username + '.ds.gg.';
+    return output;
+  }
+
+  function reconcileFinalViolations(result, sourceText) {
+    const corrected = String(result.corrected_text || '');
+    const goodBudget = /\bбюджет\s*:\s*(?:свободный|\d[\d.]*\$?)/i.test(corrected);
+    const username = sourceMailUsername(sourceText);
+    const goodMail = !!username && corrected.toLowerCase().includes((username + '.ds.gg').toLowerCase());
+    const before = result.violations.length;
+    result.violations = result.violations.filter(item => {
+      const rule = String(item.rule || '').trim();
+      if (/^1[.]8(?:\b|\s|\/)/.test(rule) && goodBudget) return false;
+      if (/^1[.]4(?:\b|\s|\/)/.test(rule) && goodMail) return false;
+      return true;
+    });
+    if (before !== result.violations.length) {
+      result.warning = result.violations.length > 0;
+      if (!result.violations.length) result.reject = false;
+    }
     return result;
   }
 
@@ -675,7 +718,8 @@ ${text}`;
         '\nИИ не сформировал исправленный вариант. Показан исходный текст.';
     }
 
-    result.corrected_text = normalizeMail(result.corrected_text);
+    result.corrected_text = enforceSourceMail(result.corrected_text, text);
+    reconcileFinalViolations(result, text);
 
     if (result.corrected_text.length > safeLimit) {
       result.warning = true;
@@ -702,7 +746,7 @@ ${text}`;
       if (after !== before) result.corrected_text = after;
     }
 
-    result.corrected_text = normalizeMail(result.corrected_text);
+    result.corrected_text = enforceSourceMail(result.corrected_text, text);
 
     if (result.corrected_text.length > safeLimit) {
       result.warning = true;
@@ -781,7 +825,7 @@ ${text}`;
   // Если оба ИИ недоступны, возвращаем исходный/нормализованный текст и статусы сервисов.
   return res.status(200).json({
     ai_unavailable: true,
-    corrected_text: normalizeMail(text.trim()),
+    corrected_text: enforceSourceMail(text.trim(), text),
     reject: false,
     warning: false,
     explanation: '',
