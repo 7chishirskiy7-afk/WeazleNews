@@ -43,7 +43,7 @@ button{transition:transform .2s,box-shadow .2s}button:hover{transform:translateY
  </section>
 </div>
 <main class="main">
- <header class="top"><div><div class="eyebrow">Редакционный центр / Majestic RP Orlando</div><h1 id="pageTitle">Редактор объявлений</h1></div><div class="status">● ИИ + локальная проверка</div></header>
+ <header class="top"><div><div class="eyebrow">Редакционный центр / Majestic RP Orlando</div><h1 id="pageTitle">Редактор объявлений</h1></div><div class="status">● ИИ + Majestic Wiki</div></header>
  <section class="page active" id="editor">
   <p class="sub">Исправление текста, распознавание контактов и проверка по переданному ПРО.</p>
   <div class="editor-grid">
@@ -355,8 +355,6 @@ $('clear').onclick=()=>{
  $('serviceGrid').innerHTML='<div class="service-card"><b>ИИ-проверка</b><small>Ожидает проверки</small></div><div class="service-card"><b>Gemini / Groq</b><small>Ожидает проверки</small></div><div class="service-card"><b>Majestic Wiki</b><small>Ожидает проверки</small></div>';
 };
 $('copyResult').onclick=()=>copyText(lastResult);
-document.querySelectorAll('[data-template]').forEach(b=>b.onclick=()=>{const t={home:'Куплю дом. Бюджет: свободный. Почта: chishir.ds.gg',vehicle:'Куплю автомобиль марки Ferruccio Ursus. Бюджет: свободный. Почта: chishir.ds.gg',sale:'Продам автомобиль марки Ferruccio Ursus. Цена: договорная. Почта: chishir.ds.gg'};$('source').value=t[b.dataset.template]||''});
-
 const RULES=[
  ['contact','1.4–1.6','Контакты','Почта нормализуется в username.ds.gg только если человек сам её указал. Не добавляй адрес автоматически; телефон и исключения учитываются отдельно.'],
  ['general','1.7','Телефон','Допустимые варианты номера: X, XX, XXX, XXXX и варианты с дефисом. Автоматически прикреплённый номер учитывается как контакт.'],
