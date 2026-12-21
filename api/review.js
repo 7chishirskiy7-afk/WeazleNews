@@ -413,12 +413,13 @@ ${text}`;
 
       if (
         url.hostname !== 'wiki.majestic-rp.ru' ||
-        !/^\/ru\/vehicles\/car\/[a-z0-9_-]+\/?$/i.test(url.pathname)
+        !/^\/ru\/vehicles\/car\/[a-z0-9_-]+(?:\/\d+)?\/?$/i.test(url.pathname)
       ) {
         continue;
       }
 
-      const slug = url.pathname.split('/').filter(Boolean).pop();
+      const pathParts = url.pathname.split('/').filter(Boolean);
+      const slug = pathParts[3];
 
       const titleMatch = attributes.match(/\btitle\s*=\s*["']([^"']+)["']/i);
       const ariaMatch = attributes.match(/\baria-label\s*=\s*["']([^"']+)["']/i);
@@ -462,9 +463,20 @@ ${text}`;
   }
 
   async function checkVehicleInWiki(mention) {
+    // Используем встроенный поиск Majestic Wiki по полной фразе и отдельной марке.
+    // Полный каталог остаётся резервным источником карточек.
+    const parts = String(mention || '').trim().split(/\s+/).filter(Boolean);
+    const searchTerms = [...new Set([
+      String(mention || '').trim(),
+      ...parts.filter(part => /^[a-z]{4,}$/i.test(part))
+    ])].filter(Boolean).slice(0, 3);
+
     const catalogUrls = [
-      'https://wiki.majestic-rp.ru/ru/vehicles/car?layout=list',
-      'https://wiki.majestic-rp.ru/ru/vehicles/car/'
+      ...searchTerms.map(term =>
+        'https://wiki.majestic-rp.ru/ru/vehicles/car?layout=list&search=' +
+        encodeURIComponent(term)
+      ),
+      'https://wiki.majestic-rp.ru/ru/vehicles/car?layout=list'
     ];
 
     const settled = await Promise.allSettled(catalogUrls.map(fetchWikiPage));
