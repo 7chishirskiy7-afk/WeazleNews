@@ -382,7 +382,7 @@ function renderWikiCatalog(){
 }
 async function openWikiCatalog(type){setWikiCatalogType(type);showPage('wikiCatalog');try{await loadWikiCatalog(activeWikiCatalogType)}catch{}}
 function extractCatalogPhrases(source){
- const output=[],pattern=/(?:^|[^\p{L}\p{N}_])(?:куплю|покупаю|продам|продаю|обменяю|арендую|сдам)\s+([^.!?;\n]+)/giu;
+ const output=[],pattern=/(?:^|[^\p{L}\p{N}_])(?:куплю|покупаю|продам|продаю|обменяю|арендую|(?:сдам|сдаю|возьму)\\s+в\\s+аренду)\s+([^.!?;\n]+)/giu;
  const stop=new Set(['бюджет','почта','цена','торг','срочно','недорого','дорого','куплю','продам','телефон','номер']);
  let match;
  while((match=pattern.exec(String(source||'')))!==null){
@@ -397,7 +397,7 @@ function extractCatalogPhrases(source){
 }
 function extractVehicleQueries(source){return extractCatalogPhrases(source).filter(value=>/[a-z]/i.test(value)||/\d/.test(value))}
 function extractClothingQueries(source){
- if(!/(одежд|куртк|пальто|футбол|рюкзак|кобур|обув|кроссов|штаны|джинс|маск|перчат|очки|кепк|шапк|шлем|часы|сумк|плать|jacket|hoodie|shirt|pants|jeans|sneakers|shoes|gloves|hat|mask|backpack|bag|glasses|coat|dress|t-shirt)/i.test(source))return [];
+ if(!/(одежд|куртк|пальто|футбол|рюкзак|кобур|обув|кроссов|штаны|джинс|маск|перчат|очки|кепк|шапк|шлем|часы|сумк|плать|jacket|hoodie|sweatshirt|sweater|shirt|pants|trousers|jeans|sneakers|shoes|boots|gloves|hat|cap|mask|backpack|bag|glasses|coat|dress|suit|vest|top|bottom|scarf|belt|tie|underwear|watch|jewelry)/i.test(source))return [];
  return extractCatalogPhrases(source);
 }
 async function prepareCatalogHints(source){
