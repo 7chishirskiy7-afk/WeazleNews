@@ -411,11 +411,11 @@ async function prepareCatalogHints(source){
  if(clothing.length)jobs.push(loadWikiCatalog('clothing').catch(()=>null));
  await Promise.all(jobs);
  if(vehicles.length&&wikiCatalogState.vehicles)for(const query of vehicles){
-  const candidates=rankCatalogItems(wikiCatalogState.vehicles.items,query,8).map(item=>({name:item.name,unique_id:item.unique_id,category:item.category,url:item.url}));
+  const candidates=rankCatalogItems(wikiCatalogState.vehicles.items,query,8).map(item=>({name:item.name,unique_id:item.unique_id,category:item.category,url:item.url,score:item.match_score}));
   hints.vehicles.push({query,candidates});
  }
  if(clothing.length&&wikiCatalogState.clothing)for(const query of clothing){
-  const candidates=rankCatalogItems(wikiCatalogState.clothing.items,query,8).map(item=>({name:item.name,unique_id:item.unique_id,category:item.category,url:item.url}));
+  const candidates=rankCatalogItems(wikiCatalogState.clothing.items,query,8).map(item=>({name:item.name,unique_id:item.unique_id,category:item.category,url:item.url,score:item.match_score}));
   hints.clothing.push({query,candidates});
  }
  return hints;
