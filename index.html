@@ -371,7 +371,7 @@ async function loadWikiCatalog(type,force=false){
  type=type==='clothing'?'clothing':'vehicles';
  if(!force&&wikiCatalogState[type])return wikiCatalogState[type];
  if(wikiCatalogRequests[type])return wikiCatalogRequests[type];
- const key='wn_wiki_catalog_v2_'+type;
+ const key='wn_wiki_catalog_v3_'+type;
  if(!force){
   try{
    const saved=JSON.parse(localStorage.getItem(key)||'null');
@@ -383,7 +383,7 @@ async function loadWikiCatalog(type,force=false){
  wikiCatalogRequests[type]=(async()=>{
   if(activeWikiCatalogType===type)$('wikiCatalogStatus').textContent='Загружаю полный каталог Majestic Wiki…';
   try{
-   const response=await fetch('/api/catalog?type='+encodeURIComponent(type)+'&version=2'+(force?'&refresh=1':''));
+   const response=await fetch('/api/catalog?type='+encodeURIComponent(type)+'&version=3'+(force?'&refresh=1':''));
    const data=await response.json();
    if(!response.ok)throw new Error(data.details||data.error||('HTTP '+response.status));
    if(!Array.isArray(data.items))throw new Error('Сервер вернул каталог без списка карточек.');
