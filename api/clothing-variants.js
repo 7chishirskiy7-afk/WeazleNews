@@ -14,10 +14,10 @@ export default async function handler(req, res) {
   while((m=img.exec(html))!==null){const a=m[1],src=(a.match(/(?:src|data-src|data-lazy-src|data-original)=["']([^"']+)["']/i)||[])[1]||'',alt=(a.match(/alt=["']([^"']+)["']/i)||[])[1]||'';add(src,alt)}
   const anchors=/<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
   while((m=anchors.exec(html))!==null){const href=(m[1].match(/href=["']([^"']+)["']/i)||[])[1]||'',alt=(m[2].match(/alt=["']([^"']+)["']/i)||[])[1]||m[2].replace(/<[^>]+>/g,'').trim();add(href,alt)}
-  const flag=(labels)=>{for(const label of labels){const re=new RegExp(label+'\\s*:?\\s*(Да|Нет|Можно|Нельзя|Есть|Отсутствует)','i'),v=text.match(re);if(v)return /^(да|можно|есть)$/i.test(v[1])}return null};
-  const transferable=flag(['Возможность передачи','Можно передать']),sellable=flag(['Можно продать','Возможность продажи','Можно купить']);
+  const flag=(labels)=>{for(const label of labels){const re=new RegExp(label+'\\s*:?\\s*(Да|Нет|Можно|Нельзя|Есть|Отсутствует|Yes|No)','i'),v=text.match(re);if(v)return /^(да|можно|есть|yes)$/i.test(v[1])}return null};
+  const transferable=flag(['Возможность передачи','Можно передать']),buyable=flag(['Можно купить']),sellable=flag(['Можно продать','Возможность продажи']);
   const list=[...variants.values()].filter(v=>v.name&&v.name.length<160);
   res.setHeader('Cache-Control','public, s-maxage=86400, stale-while-revalidate=604800');
-  return res.status(200).json({id,category,variants:list,transferable,sellable,source:url});
+  return res.status(200).json({id,category,variants:list,transferable,buyable,sellable,source:url});
  }catch(error){return res.status(502).json({error:'Не удалось получить информацию об одежде из русской Wiki.',details:String(error.message||error)})}
 }
