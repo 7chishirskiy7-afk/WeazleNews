@@ -375,6 +375,12 @@ ${catalogPrompt}`;
       'автомобиль','автомобиля','машина','машину','машины','авто',
       'транспорт','марки','модель','vehicle','car'
     ]);
+    const vehicleBrandAliases = new Set([
+      'порше','порш','бугатти','бугати','бугат','бмв','мерседес',
+      'ламборгини','феррари','ауди','тойота','ниссан','форд',
+      'шевроле','фольксваген','макларен','мазерати','бентли',
+      'роллсройс','субару','хонда','лексус','инфинити','мазда'
+    ]);
 
     let match;
     while ((match = pattern.exec(sourceText)) !== null) {
@@ -383,7 +389,8 @@ ${catalogPrompt}`;
       while (words.length && genericPrefixes.has(words[0].toLowerCase())) words.shift();
       const phrase = words.join(' ').trim();
 
-      if (phrase.length >= 2 && (/[a-z]/i.test(phrase) || /\d/.test(phrase))) found.push(phrase);
+      const hasCyrillicBrand = words.some(word => vehicleBrandAliases.has(word.toLowerCase()));
+      if (phrase.length >= 2 && (/[a-z]/i.test(phrase) || /\d/.test(phrase) || hasCyrillicBrand)) found.push(phrase);
     }
     return [...new Set(found)];
   }
