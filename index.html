@@ -55,7 +55,7 @@ textarea,input,select{background:#0a1119;border-color:#2b3c4d}textarea:focus,inp
 .catalog-item:hover{transform:translateY(-2px);border-color:#6685a3;box-shadow:0 10px 26px #0006}
 .catalog-item>img,.catalog-image-placeholder{display:flex;width:100%;height:125px;object-fit:contain;background:radial-gradient(ellipse at 50% 55%,#2a3c50,#0a111a 72%);padding:8px}
 .catalog-image-placeholder{align-items:center;justify-content:center;color:#7a8fa4;font-size:20px;font-weight:900;letter-spacing:.12em}
-.catalog-item-body{display:grid;gap:4px;padding:10px}.catalog-item-body strong{font-size:12px;line-height:1.35;min-height:32px}.catalog-item-body small{font-size:10px;color:var(--muted)}
+.catalog-item-body{display:grid;gap:4px;padding:10px}.catalog-item-body strong{font-size:13px;line-height:1.35;min-height:18px;color:#f1f6fc}.catalog-item-body .real-name{font-size:11px;color:#a8c9ec;line-height:1.35;min-height:16px}.catalog-item-body small{font-size:10px;color:var(--muted)}
 .catalog-item-body a{margin-top:3px;color:#a9c9f5;font-size:10px;text-decoration:none}.catalog-item-body a:hover{text-decoration:underline}
 @media(max-width:900px){.nav-dropdown>.nav-submenu{top:calc(100% + 5px);left:0}}
 @media(max-width:600px){.catalog-filters{grid-template-columns:1fr}.catalog-toolbar{align-items:flex-start;flex-direction:column}.catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -318,19 +318,25 @@ const CATALOG_SYNONYMS={
  'сумка':'bag','платье':'dress','костюм':'suit','жилет':'vest','пальто':'coat','часы':'watch'
 };
 function scoreCatalogItem(query,item){
- const q=catalogNormalize(query),name=catalogNormalize(item.name),target=catalogNormalize([item.name,item.unique_id,item.category].join(' '));
- if(!q||!target)return 0;if(target.includes(q))return 1;
+ const q=catalogNormalize(query),name=catalogNormalize(item.name);
+ const fields=[item.name,item.real_name,item.unique_id,item.category].map(catalogNormalize).filter(Boolean);
+ const target=fields.join(' ');
+ if(!q||!target)return 0;
+ if(fields.some(field=>field.includes(q)))return 1;
+ const compactQuery=q.replace(/\s+/g,'');
+ if(compactQuery.length>=3&&fields.some(field=>field.replace(/\s+/g,'').includes(compactQuery)))return .99;
  const rawTokens=q.split(/\s+/);
  const expandedTokens=rawTokens.map(token=>CATALOG_SYNONYMS[token]||token);
  const variants=[q,expandedTokens.join(' ')];
  const nameTokens=name.split(/\s+/);
+ const searchTokens=catalogNormalize([item.name,item.real_name,item.unique_id].join(' ')).split(/\s+/);
  const scoreFor=variant=>{
-  const qTokens=variant.split(/\s+/),targetTokens=target.split(/\s+/);
+  const qTokens=variant.split(/\s+/),targetTokens=searchTokens;
   const average=qTokens.reduce((sum,token)=>{
    let best=0;
    for(const candidate of targetTokens){
     const similarity=catalogSimilarity(token,candidate);
-    const contains=token.length>=3&&(candidate.includes(token)||token.includes(candidate))?Math.min(token.length,candidate.length)/Math.max(token.length,candidate.length):0;
+    const contains=token.length>=2&&(candidate.startsWith(token)||candidate.includes(token))?Math.min(token.length,candidate.length)/Math.max(token.length,candidate.length):0;
     best=Math.max(best,similarity,contains);
    }
    return sum+best;
@@ -356,13 +362,13 @@ function setWikiCatalogType(type){
  wikiCatalogVisibleCount=100;
  $('wikiCatalogTitle').textContent=activeWikiCatalogType==='clothing'?'Каталог одежды':'Каталог транспорта';
  document.querySelectorAll('[data-catalog-tab]').forEach(b=>b.classList.toggle('active',b.dataset.catalogTab===activeWikiCatalogType));
- $('wikiCatalogSearch').placeholder=activeWikiCatalogType==='clothing'?'Поиск одежды по названию или ID…':'Поиск машины по названию или ID…';
+ $('wikiCatalogSearch').placeholder=activeWikiCatalogType==='clothing'?'Поиск одежды по названию или ID…':'Игровое или реальное название, например Mc La…';
 }
 async function loadWikiCatalog(type,force=false){
  type=type==='clothing'?'clothing':'vehicles';
  if(!force&&wikiCatalogState[type])return wikiCatalogState[type];
  if(wikiCatalogRequests[type])return wikiCatalogRequests[type];
- const key='wn_wiki_catalog_'+type;
+ const key='wn_wiki_catalog_v2_'+type;
  if(!force){
   try{
    const saved=JSON.parse(localStorage.getItem(key)||'null');
@@ -374,7 +380,7 @@ async function loadWikiCatalog(type,force=false){
  wikiCatalogRequests[type]=(async()=>{
   if(activeWikiCatalogType===type)$('wikiCatalogStatus').textContent='Загружаю полный каталог Majestic Wiki…';
   try{
-   const response=await fetch('/api/catalog?type='+encodeURIComponent(type)+(force?'&refresh=1':''));
+   const response=await fetch('/api/catalog?type='+encodeURIComponent(type)+'&version=2'+(force?'&refresh=1':''));
    const data=await response.json();
    if(!response.ok)throw new Error(data.details||data.error||('HTTP '+response.status));
    if(!Array.isArray(data.items))throw new Error('Сервер вернул каталог без списка карточек.');
@@ -408,7 +414,8 @@ function renderWikiCatalog(){
  $('wikiCatalogStatus').textContent=(data.partial?'Каталог загружен не полностью. ':'')+'Источник: Majestic Wiki · '+(data.pagesLoaded||1)+' из '+(data.pageCount||1)+' страниц · обновлён '+new Date(data.updatedAt||Date.now()).toLocaleString('ru-RU');
  $('wikiCatalogGrid').innerHTML=shown.length?shown.map(item=>{
   const image=item.image_url?'<img loading="lazy" src="'+escapeHtml(item.image_url)+'" alt="'+escapeHtml(item.name)+'">':'<div class="catalog-image-placeholder">WN</div>';
-  return '<article class="catalog-item">'+image+'<div class="catalog-item-body"><strong>'+escapeHtml(item.name)+'</strong><small>ID: '+escapeHtml(item.unique_id)+'</small><small>'+escapeHtml(catalogCategoryLabel(item.category))+'</small><a href="'+escapeHtml(item.url)+'" target="_blank" rel="noopener noreferrer">Открыть в Wiki ↗</a></div></article>';
+  const realName=item.real_name?'<small class="real-name">Реальный аналог: '+escapeHtml(item.real_name)+'</small>':'<small class="real-name">Реальный аналог не указан в каталоге</small>';
+  return '<article class="catalog-item">'+image+'<div class="catalog-item-body"><strong>'+escapeHtml(item.name)+'</strong>'+realName+'<small>ID: '+escapeHtml(item.unique_id)+'</small><small>'+escapeHtml(catalogCategoryLabel(item.category))+'</small><a href="'+escapeHtml(item.url)+'" target="_blank" rel="noopener noreferrer">Открыть в Wiki ↗</a></div></article>';
  }).join(''):'<div class="empty-note">Совпадений не найдено.</div>';
  if(ranked.length>shown.length)$('wikiCatalogStatus').textContent+=' · показано '+shown.length+' из '+ranked.length+' результатов';
 }
@@ -442,7 +449,7 @@ async function prepareCatalogHints(source){
  if(clothing.length)jobs.push(loadWikiCatalog('clothing').catch(()=>null));
  await Promise.all(jobs);
  if(vehicles.length&&wikiCatalogState.vehicles)for(const query of vehicles){
-  const candidates=rankCatalogItems(wikiCatalogState.vehicles.items,query,8).map(item=>({name:item.name,unique_id:item.unique_id,category:item.category,url:item.url,score:item.match_score}));
+  const candidates=rankCatalogItems(wikiCatalogState.vehicles.items,query,8).map(item=>({name:item.name,real_name:item.real_name||'',unique_id:item.unique_id,category:item.category,url:item.url,score:item.match_score}));
   hints.vehicles.push({query,candidates});
  }
  if(clothing.length&&wikiCatalogState.clothing)for(const query of clothing){
@@ -514,7 +521,7 @@ function localCheck(raw){
  if(/(^|[^а-яёa-z0-9])(авто|фама|шмот|г\.м\.|кг|шт)(?=$|[^а-яёa-z0-9])/i.test(s))warn('2.17 / 3.12','Обнаружено возможное запрещённое сокращение; проверь полное написание.');
  if(/почта/i.test(original)&&!/[a-z0-9][a-z0-9._-]*\.ds\.gg\b/i.test(s))warn('1.6','Почтовый адрес не удалось распознать. Ожидается имя в формате username.ds.gg.');
  const mailCount=(s.match(/[a-z0-9][a-z0-9._-]*\.ds\.gg\b/gi)||[]).length;const hasMail=mailCount>0;
- const phoneMatch=s.match(/(?:телефон|номер|тел\.)\s*[:：-]?\s*(\+?\d[\d\s-]{0,14})/i);
+ const phoneMatch=s.match(/(?:телефон|номер|тел\.?|phone|tel\.?)\s*[:：-]?\s*(\+?\d[\d\s-]{0,14})/i);
  const hasPhone=!!phoneMatch;
  const autoPhone=$('systemPhoneAttached')?.checked===true;
  const exempt=/(банкомат|реклама\s+бизнеса|частное\s+мероприятие|предвыборн\w+\s+агитац|услуг\w+\s+weazel)/i.test(s);
@@ -558,8 +565,18 @@ function renderServiceStatus(status){
   '<div class="service-card '+cls(wiki.status)+'"><b>Majestic Wiki</b><small>'+escapeHtml(label(wiki.status)+'\n'+wikiText)+'</small><div class="service-links">'+links+'</div></div>';
  $('serviceSummary').textContent=ai.status==='unavailable'?'ИИ временно недоступен':ai.status==='fallback'?'Работает резервный ИИ':wiki.status==='unavailable'?'Wiki недоступна':wiki.status==='review'?'Требуется сверка транспорта':'Проверка завершена';
 }
-function filterStaleMailViolations(items){
- return (Array.isArray(items)?items:[]).filter(v=>!(/^1\.6(?:\.1)?$/.test(String(v.rule||'').trim())&&/username@ds\.gg|подпис|почта для связи/i.test(String(v.reason||''))));
+function filterStaleMailViolations(items,draft=''){
+ const s=String(draft||''),hasMail=/\b[a-z0-9][a-z0-9._-]*\.ds\.gg\b/i.test(s);
+ const hasPhone=/(?:телефон|номер|тел\.?|phone|tel\.?)\s*[:：-]?\s*\+?\d[\d\s-]{0,14}/i.test(s);
+ const automaticPhone=$('systemPhoneAttached')?.checked===true;
+ const exempt=/(банкомат|реклама\s+бизнеса|частное\s+мероприятие|предвыборн\w+\s+агитац|услуг\w+\s+weazel)/i.test(s);
+ const hasContact=hasMail||hasPhone||automaticPhone||exempt;
+ return (Array.isArray(items)?items:[]).filter(v=>{
+  const rule=String(v.rule||'').trim(),reason=String(v.reason||'');
+  if(/^1\.6(?:\.1)?$/.test(rule)&&/username@ds\.gg|подпис|почта для связи/i.test(reason))return false;
+  if(/^1\.4(?:\b|\s|\/)/.test(rule)&&hasContact)return false;
+  return true;
+ });
 }
 $('check').addEventListener('click',async()=>{
  const button=$('check'),raw=$('source').value.trim();
@@ -582,7 +599,7 @@ $('check').addEventListener('click',async()=>{
   if(!response.ok)throw new Error(data.error||'HTTP '+response.status);
   renderServiceStatus(data.service_status||{ai:{status:'unavailable'},providers:[],wiki:{status:'unavailable',checks:[]}});
   const draft=normalizeText(data.corrected_text||prepared);
-  const violations=filterStaleMailViolations(data.violations);
+  const violations=filterStaleMailViolations(data.violations,draft);
   if(data.ai_unavailable){
    const local=localCheck(raw);
    showResult({text:draft,bad:local.bad,warning:true,notes:local.notes||'ИИ временно недоступен; автоматическое редактирование не выполнено.'});
