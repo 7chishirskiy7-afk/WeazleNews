@@ -382,7 +382,7 @@ function extractCatalogPhrases(source){
  const output=[],pattern=/(?:^|[^\p{L}\p{N}_])(?:куплю|покупаю|продам|продаю|обменяю|арендую|сдам)\s+([^.!?;\n]+)/giu;
  const stop=new Set(['бюджет','почта','цена','торг','срочно','недорого','дорого','куплю','продам','телефон','номер']);
  let match;
- while((match=pattern.exec(String(source||''))!==null){
+ while((match=pattern.exec(String(source||'')))!==null){
   let phrase=match[1].replace(/\s+/g,' ').trim().split(/\b(?:бюджет|почта|цена|телефон|номер)\b/i)[0].trim();
   const words=phrase.split(/\s+/);
   while(words.length&&stop.has(words[words.length-1].toLowerCase()))words.pop();
