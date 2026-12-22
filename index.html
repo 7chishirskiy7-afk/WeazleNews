@@ -145,6 +145,7 @@ textarea,input,select{background:#0a1119;border-color:#2b3c4d}textarea:focus,inp
    </div>
    <div id="wikiCatalogStatus" class="catalog-status">Каталог загрузится при открытии раздела.</div>
    <div id="wikiCatalogGrid" class="catalog-grid"><div class="empty-note">Выбери «Машины» или «Одежда».</div></div>
+   <div class="catalog-more-wrap"><button type="button" id="wikiCatalogMore" hidden>Показать ещё</button></div>
   </div>
  </section>
  <section class="page" id="rules">
@@ -292,6 +293,7 @@ $('wikiCatalogRefresh').addEventListener('click',()=>loadWikiCatalog(activeWikiC
 const wikiCatalogState={vehicles:null,clothing:null};
 const wikiCatalogRequests={vehicles:null,clothing:null};
 let activeWikiCatalogType='vehicles';
+let wikiCatalogVisibleCount=100;
 function catalogNormalize(value){return String(value||'').toLocaleLowerCase('en').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zа-яё0-9]+/gi,' ').trim()}
 function catalogSimilarity(a,b){
  if(!a||!b)return 0;if(a===b)return 1;
@@ -323,6 +325,7 @@ function catalogCategoryLabel(value){
 }
 function setWikiCatalogType(type){
  activeWikiCatalogType=type==='clothing'?'clothing':'vehicles';
+ wikiCatalogVisibleCount=100;
  $('wikiCatalogTitle').textContent=activeWikiCatalogType==='clothing'?'Каталог одежды':'Каталог транспорта';
  document.querySelectorAll('[data-catalog-tab]').forEach(b=>b.classList.toggle('active',b.dataset.catalogTab===activeWikiCatalogType));
  $('wikiCatalogSearch').placeholder=activeWikiCatalogType==='clothing'?'Поиск одежды по названию или ID…':'Поиск машины по названию или ID…';
@@ -371,14 +374,15 @@ function renderWikiCatalog(){
  select.value=categories.includes(previous)?previous:'';
  const filtered=data.items.filter(item=>!select.value||item.category===select.value);
  const ranked=query?filtered.map(item=>({...item,match_score:scoreCatalogItem(query,item)})).filter(item=>item.match_score>=0.22).sort((a,b)=>b.match_score-a.match_score):filtered;
- const shown=ranked.slice(0,100);
+ const shown=ranked.slice(0,wikiCatalogVisibleCount);
+ $('wikiCatalogMore').hidden=ranked.length<=wikiCatalogVisibleCount;
  $('wikiCatalogMeta').textContent=(data.loaded||data.items.length)+' из '+(data.total||data.items.length)+(data.partial?' · загружено частично':'');
  $('wikiCatalogStatus').textContent=(data.partial?'Каталог загружен не полностью. ':'')+'Источник: Majestic Wiki · '+(data.pagesLoaded||1)+' из '+(data.pageCount||1)+' страниц · обновлён '+new Date(data.updatedAt||Date.now()).toLocaleString('ru-RU');
  $('wikiCatalogGrid').innerHTML=shown.length?shown.map(item=>{
   const image=item.image_url?'<img loading="lazy" src="'+escapeHtml(item.image_url)+'" alt="'+escapeHtml(item.name)+'">':'<div class="catalog-image-placeholder">WN</div>';
   return '<article class="catalog-item">'+image+'<div class="catalog-item-body"><strong>'+escapeHtml(item.name)+'</strong><small>ID: '+escapeHtml(item.unique_id)+'</small><small>'+escapeHtml(catalogCategoryLabel(item.category))+'</small><a href="'+escapeHtml(item.url)+'" target="_blank" rel="noopener noreferrer">Открыть в Wiki ↗</a></div></article>';
  }).join(''):'<div class="empty-note">Совпадений не найдено.</div>';
- if(ranked.length>shown.length)$('wikiCatalogStatus').textContent+=' · показаны первые 100 результатов';
+ if(ranked.length>shown.length)$('wikiCatalogStatus').textContent+=' · показано '+shown.length+' из '+ranked.length+' результатов';
 }
 async function openWikiCatalog(type){setWikiCatalogType(type);showPage('wikiCatalog');try{await loadWikiCatalog(activeWikiCatalogType)}catch{}}
 function extractCatalogPhrases(source){
