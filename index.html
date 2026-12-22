@@ -371,7 +371,7 @@ async function loadWikiCatalog(type,force=false){
  type=type==='clothing'?'clothing':'vehicles';
  if(!force&&wikiCatalogState[type])return wikiCatalogState[type];
  if(wikiCatalogRequests[type])return wikiCatalogRequests[type];
- const key='wn_wiki_catalog_v4_'+type;
+ const key='wn_wiki_catalog_v5_'+type;
  if(!force){
   try{
    const saved=JSON.parse(localStorage.getItem(key)||'null');
@@ -383,7 +383,7 @@ async function loadWikiCatalog(type,force=false){
  wikiCatalogRequests[type]=(async()=>{
   if(activeWikiCatalogType===type)$('wikiCatalogStatus').textContent='Загружаю полный каталог Majestic Wiki…';
   try{
-   const response=await fetch('/api/catalog?type='+encodeURIComponent(type)+'&version=4'+(force?'&refresh=1':''));
+   const response=await fetch('/api/catalog?type='+encodeURIComponent(type)+'&version=5'+(force?'&refresh=1':''));
    const data=await response.json();
    if(!response.ok)throw new Error(data.details||data.error||('HTTP '+response.status));
    if(!Array.isArray(data.items))throw new Error('Сервер вернул каталог без списка карточек.');
@@ -416,7 +416,8 @@ function renderWikiCatalog(){
  $('wikiCatalogMeta').textContent=(data.loaded||data.items.length)+' из '+(data.total||data.items.length)+(data.partial?' · загружено частично':'');
  $('wikiCatalogStatus').textContent=(data.partial?'Каталог загружен не полностью. ':'')+'Источник: Majestic Wiki · '+(data.pagesLoaded||1)+' из '+(data.pageCount||1)+' страниц · обновлён '+new Date(data.updatedAt||Date.now()).toLocaleString('ru-RU');
  $('wikiCatalogGrid').innerHTML=shown.length?shown.map(item=>{
-  const image=item.image_url?'<img data-catalog-image="1" loading="lazy" src="'+escapeHtml(item.image_url)+'" alt="'+escapeHtml(item.name)+'">':'<div class="catalog-image-placeholder">WN</div>';
+  const imageSource=type==='vehicles'&&item.unique_id?'/api/vehicle-image?id='+encodeURIComponent(item.unique_id):item.image_url;
+  const image=imageSource?'<img data-catalog-image="1" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="'+escapeHtml(imageSource)+'" alt="'+escapeHtml(item.name)+'">':'<div class="catalog-image-placeholder">WN</div>';
   const realName=item.real_name?'<small class="real-name">Реальный аналог: '+escapeHtml(item.real_name)+'</small>':'<small class="real-name">Реальный аналог не указан в каталоге</small>';
   return '<article class="catalog-item"><div class="catalog-item-title"><strong>'+escapeHtml(item.name)+'</strong></div>'+image+'<div class="catalog-item-body">'+realName+'<small>ID: '+escapeHtml(item.unique_id)+'</small><small>'+escapeHtml(catalogCategoryLabel(item.category))+'</small><a href="'+escapeHtml(item.url)+'" target="_blank" rel="noopener noreferrer">Открыть в Wiki ↗</a></div></article>';
  }).join(''):'<div class="empty-note">Совпадений не найдено.</div>';
