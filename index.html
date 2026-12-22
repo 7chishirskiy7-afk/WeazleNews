@@ -62,6 +62,40 @@ textarea,input,select{background:#0a1119;border-color:#2b3c4d}textarea:focus,inp
 
 .clothing-detail{position:fixed;inset:0;z-index:120;display:none;align-items:center;justify-content:center;padding:18px}.clothing-detail.open{display:flex}.clothing-detail-backdrop{position:absolute;inset:0;background:#02060bdc;backdrop-filter:blur(8px)}.clothing-detail-card{position:relative;width:min(850px,100%);max-height:88vh;overflow:auto;border:1px solid #405a73;border-radius:18px;padding:18px;background:linear-gradient(145deg,#17283a,#0b121c 75%,#211a2a);box-shadow:0 25px 80px #000b}.clothing-flags{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;margin-bottom:4px}.clothing-flags span{border:1px solid #34485c;border-radius:9px;padding:8px 11px;background:#ffffff08;color:#aebfd0;font-size:12px}.clothing-flags b{color:#f1f6fc;margin-left:5px}.clothing-variants{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:10px;margin-top:15px}.clothing-variant{padding:8px;border:1px solid #34485c;border-radius:10px;background:#ffffff08;text-align:center}.clothing-variant img{width:100%;height:130px;object-fit:contain;background:#0a1119;border-radius:7px}.clothing-variant small{display:block;color:#c7d6e4;font-size:10px;margin-top:6px}.catalog-item[data-clothing-item]{cursor:pointer}.catalog-item[data-clothing-item]:hover{border-color:#83a9cc}@media(max-width:560px){.clothing-detail{padding:8px}.clothing-detail-card{padding:12px}.clothing-variants{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .top-catalog-actions{display:flex;align-items:center;justify-content:center;gap:8px;flex:1}.top-catalog-actions button{border:1px solid #344b62;background:#111e2c;color:#dce9f6;border-radius:10px;padding:10px 15px;font-weight:700;cursor:pointer;white-space:nowrap}.top-catalog-actions button:hover{border-color:#82a9ce;background:#1a2d41}.top-heading{min-width:0}.catalog-item{cursor:pointer}.catalog-item-body{display:none}.catalog-item-title{padding:12px 12px 2px}.catalog-item>img,.catalog-image-placeholder{margin-top:8px}.catalog-item:hover{border-color:#83a9cc}@media(max-width:900px){.top-catalog-actions{order:3;flex-basis:100%;justify-content:flex-start}.top{flex-wrap:wrap}}@media(max-width:560px){.top-catalog-actions button{flex:1;padding:9px 8px}}
+
+/* Weazel News — unified dark glass theme and smooth motion */
+:root{--bg:#070b12;--panel:#111b29;--panel2:#0c1420;--line:#2b4056;--text:#edf5fc;--muted:#91a7bc;--red:#ff536c;--green:#65dfa8;--amber:#f0bd69;--accent:#78b9ed;--radius:17px}
+html{min-height:100%;background:#070b12}
+body{min-height:100vh;overflow-x:hidden;position:relative;background:radial-gradient(ellipse at 50% -24%,#172d49 0,transparent 48%),linear-gradient(145deg,#070b12 0%,#0a101b 54%,#100d1b 100%);color:var(--text)}
+body::before{content:"";position:fixed;inset:-28%;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 18% 25%,#1a568044 0,transparent 34%),radial-gradient(ellipse at 78% 72%,#74315b3d 0,transparent 36%),radial-gradient(ellipse at 52% 48%,#263c6940 0,transparent 43%);filter:blur(24px);transform:translate3d(0,0,0);animation:wnBackdropDrift 28s ease-in-out infinite alternate}
+.app{position:relative;z-index:1;min-height:100vh}
+.sidebar{background:linear-gradient(180deg,rgba(8,14,23,.96),rgba(10,13,23,.92) 62%,rgba(19,14,27,.94));border-right-color:#31465d;box-shadow:12px 0 40px #0002}
+.main{isolation:isolate}
+.top{padding:2px 0 16px;border-bottom:1px solid #ffffff0c}
+.top-catalog-actions{display:flex;align-items:center;justify-content:center;gap:9px;flex:1}
+.top-catalog-actions button{border:1px solid #38516c;background:linear-gradient(135deg,#14263a,#182033 58%,#261b31);color:#e7f2fc;border-radius:11px;padding:10px 16px;font-weight:750;box-shadow:inset 0 1px #ffffff12,0 7px 22px #0003}
+.top-catalog-actions button:hover{border-color:#78b9ed;background:linear-gradient(125deg,#1c3c57,#202b48 58%,#39243f);box-shadow:0 0 0 1px #78b9ed24,0 8px 25px #4b9cd222;transform:translateY(-2px)}
+.panel{background:linear-gradient(145deg,rgba(20,33,49,.95),rgba(11,19,30,.97) 66%,rgba(27,19,37,.94));border-color:#30465d;box-shadow:0 16px 48px #0005,inset 0 1px #ffffff08}
+.panel:hover{border-color:#496783}
+.page.active{animation:wnPageIn .42s cubic-bezier(.2,.75,.25,1) both}
+.panel{animation:wnPanelIn .5s cubic-bezier(.2,.75,.25,1) both}
+button{transition:transform .2s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease}
+button.primary{background:linear-gradient(112deg,#ff596e 0%,#d83c69 48%,#8b49ba 100%);border-color:#e45178;color:#fff;box-shadow:0 8px 25px #d83c6940}
+button.primary:hover{box-shadow:0 10px 32px #d83c695c;filter:saturate(1.12)}
+.logo{background:linear-gradient(140deg,#ff7180 0%,#c13a78 52%,#7049c6 100%);box-shadow:0 0 30px #e34b7755,0 8px 24px #0005}
+.status{background:linear-gradient(120deg,#10271f,#122b2b);border-color:#326653;color:#a7edc9}
+.catalog-item{background:linear-gradient(155deg,#17283a,#0b1420 70%,#1c1729);border:1px solid #344b62;box-shadow:0 10px 28px #0004;transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.catalog-item:hover{transform:translateY(-4px);border-color:#78b9ed;box-shadow:0 15px 35px #0006,0 0 25px #4c9ed019}
+.clothing-detail-card,.schedule-modal-card{background:linear-gradient(145deg,rgba(23,41,60,.98),rgba(9,16,27,.99) 68%,rgba(31,21,42,.98));border-color:#405d78;box-shadow:0 28px 90px #000b,0 0 50px #559ac018}
+textarea,input,select,.result{background:linear-gradient(145deg,#09131f,#0c1723);border-color:#30485f;color:var(--text)}
+textarea:focus,input:focus,select:focus{border-color:#76b9eb;box-shadow:0 0 0 3px #76b9eb20}
+@keyframes wnBackdropDrift{from{transform:translate3d(-1.5%,1%,0) scale(1)}to{transform:translate3d(1.5%,-1%,0) scale(1.08)}}
+@keyframes wnPageIn{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes wnPanelIn{from{opacity:.82;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:900px){.top{flex-wrap:wrap;align-items:flex-start}.top-heading{flex:1 1 100%}.top-catalog-actions{order:2;flex:1 1 auto;justify-content:flex-start}.top .status{order:3;margin-left:auto}}
+@media(max-width:560px){.top-catalog-actions{width:100%}.top-catalog-actions button{flex:1;padding:10px 8px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
 </style>
 </head>
 <body>
@@ -69,10 +103,7 @@ textarea,input,select{background:#0a1119;border-color:#2b3c4d}textarea:focus,inp
 <aside class="sidebar">
  <div class="brand"><div class="logo">W</div><div><strong>WEAZEL NEWS</strong><small>EDITORIAL WORKSPACE</small></div></div>
  <div><div class="nav-label">Рабочее пространство</div><nav class="nav">
-  <div class="nav-dropdown">
-   <button class="active" data-page="editor"><span class="ico">✎</span>Редактор объявлений <span class="nav-caret">⌄</span></button>
-   </div>
-  </div>
+  <button class="active" data-page="editor"><span class="ico">✎</span>Редактор объявлений</button>
   <button data-page="news"><span class="ico">▣</span>News Department</button>
   <button data-page="rules"><span class="ico">☷</span>База правил</button>
   <button data-page="settings"><span class="ico">⚙</span>Настройки</button>
