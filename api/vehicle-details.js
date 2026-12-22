@@ -2,13 +2,13 @@ export default async function handler(req, res) {
   if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); return res.status(405).json({ error: 'Method not allowed' }); }
   let url;
   try { url = new URL(String(req.query?.url || '')); } catch { return res.status(400).json({ error: 'Invalid Wiki URL' }); }
-  if (url.protocol !== 'https:' || url.hostname !== 'wiki.majestic-rp.ru' || !/^\\/ru\\/vehicles\\//.test(url.pathname)) return res.status(400).json({ error: 'Недопустимая ссылка Majestic Wiki' });
+  if (url.protocol !== 'https:' || url.hostname !== 'wiki.majestic-rp.ru' || !/^\/ru\/vehicles\//.test(url.pathname)) return res.status(400).json({ error: 'Недопустимая ссылка Majestic Wiki' });
   url.search = '';
   try {
     const response = await fetch(url.href, { redirect: 'follow', headers: { 'User-Agent': 'Mozilla/5.0 (compatible; WeazelNews/1.0)', 'Accept': 'text/html', 'Accept-Language': 'ru-RU,ru;q=1,en;q=0.7', 'Referer': 'https://wiki.majestic-rp.ru/ru/vehicles' }, signal: AbortSignal.timeout(12000) });
     if (!response.ok) throw new Error('Wiki HTTP ' + response.status);
     const html = await response.text();
-    const plain = html.replace(/<script[\\s\\S]*?<\\/script>/gi, ' ').replace(/<style[\\s\\S]*?<\\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'").replace(/\\s+/g, ' ');
+    const plain = html.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'").replace(/\s+/g, ' ');
     const readFlag = (labels) => {
       for (const label of labels) {
         const at = plain.toLowerCase().indexOf(label.toLowerCase());
