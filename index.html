@@ -344,7 +344,7 @@ function scoreCatalogItem(query,item){
  const queryColors=expandedTokens.filter(token=>colors.has(token));
  const itemColors=nameTokens.filter(token=>colors.has(token));
  const colorMismatch=queryColors.length&&itemColors.length&&!queryColors.some(color=>itemColors.includes(color));
- return Math.max(0,baseScore-(colorMismatch?.20:0));
+ return Math.max(0,baseScore-(colorMismatch ? 0.20 : 0));
 }
 function rankCatalogItems(items,query,limit=8){return (Array.isArray(items)?items:[]).map(item=>({...item,match_score:scoreCatalogItem(query,item)})).filter(item=>item.match_score>=0.24).sort((a,b)=>b.match_score-a.match_score).slice(0,limit)}
 function catalogCategoryLabel(value){
