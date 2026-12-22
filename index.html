@@ -301,22 +301,45 @@ function catalogSimilarity(a,b){
  for(let i=1;i<=a.length;i++){let previous=row[0];row[0]=i;for(let j=1;j<=b.length;j++){const saved=row[j];row[j]=Math.min(row[j]+1,row[j-1]+1,previous+(a[i-1]===b[j-1]?0:1));previous=saved;}}
  return 1-row[b.length]/Math.max(a.length,b.length);
 }
+const CATALOG_SYNONYMS={
+ 'порше':'porsche','бугатти':'bugatti','бугати':'bugatti','бмв':'bmw','мерседес':'mercedes',
+ 'ламборгини':'lamborghini','феррари':'ferrari','ауди':'audi','тойота':'toyota','ниссан':'nissan',
+ 'форд':'ford','шевроле':'chevrolet','фольксваген':'volkswagen','виво':'vivo','диво':'divo',
+ 'черный':'black','черная':'black','черную':'black','черного':'black','черной':'black',
+ 'белый':'white','белая':'white','белую':'white','белого':'white','белой':'white',
+ 'красный':'red','красная':'red','красную':'red','синий':'blue','синяя':'blue','синюю':'blue',
+ 'зеленый':'green','зеленая':'green','зеленую':'green','коричневый':'brown','коричневую':'brown',
+ 'розовый':'pink','розовую':'pink','желтый':'yellow','желтую':'yellow','фиолетовый':'purple',
+ 'серый':'grey','серую':'grey','оранжевый':'orange','оранжевую':'orange',
+ 'куртка':'jacket','куртку':'jacket','куртки':'jacket','кобура':'holster','кобуру':'holster','кобуры':'holster',
+ 'рюкзак':'backpack','рюкзаком':'backpack','футболка':'tshirt','футболку':'tshirt',
+ 'штаны':'pants','брюки':'pants','джинсы':'jeans','кроссовки':'sneakers','обувь':'shoes','ботинки':'boots',
+ 'перчатки':'gloves','очки':'glasses','маска':'mask','кепка':'cap','шапка':'hat','шлем':'helmet',
+ 'сумка':'bag','платье':'dress','костюм':'suit','жилет':'vest','пальто':'coat','часы':'watch'
+};
 function scoreCatalogItem(query,item){
  const q=catalogNormalize(query),name=catalogNormalize(item.name),target=catalogNormalize([item.name,item.unique_id,item.category].join(' '));
  if(!q||!target)return 0;if(target.includes(q))return 1;
- const qTokens=q.split(/\s+/),targetTokens=target.split(/\s+/),nameTokens=name.split(/\s+/);
- const average=qTokens.reduce((sum,token)=>{
-  let best=0;
-  for(const candidate of targetTokens){
-   const similarity=catalogSimilarity(token,candidate);
-   const contains=token.length>=3&&(candidate.includes(token)||token.includes(candidate))?Math.min(token.length,candidate.length)/Math.max(token.length,candidate.length):0;
-   best=Math.max(best,similarity,contains);
-  }
-  return sum+best;
- },0)/qTokens.length;
- const extraNameTokens=Math.max(0,nameTokens.length-qTokens.length);
- const extraNumeric=nameTokens.filter(token=>/\d/.test(token)&&!qTokens.includes(token)).length;
- return Math.max(0,average-extraNameTokens*.035-extraNumeric*.055);
+ const rawTokens=q.split(/\s+/);
+ const expandedTokens=rawTokens.map(token=>CATALOG_SYNONYMS[token]||token);
+ const variants=[q,expandedTokens.join(' ')];
+ const nameTokens=name.split(/\s+/);
+ const scoreFor=variant=>{
+  const qTokens=variant.split(/\s+/),targetTokens=target.split(/\s+/);
+  const average=qTokens.reduce((sum,token)=>{
+   let best=0;
+   for(const candidate of targetTokens){
+    const similarity=catalogSimilarity(token,candidate);
+    const contains=token.length>=3&&(candidate.includes(token)||token.includes(candidate))?Math.min(token.length,candidate.length)/Math.max(token.length,candidate.length):0;
+    best=Math.max(best,similarity,contains);
+   }
+   return sum+best;
+  },0)/qTokens.length;
+  const extraNameTokens=Math.max(0,nameTokens.length-qTokens.length);
+  const extraNumeric=nameTokens.filter(token=>/\d/.test(token)&&!qTokens.includes(token)).length;
+  return Math.max(0,average-extraNameTokens*.035-extraNumeric*.055);
+ };
+ return Math.max(...variants.map(scoreFor));
 }
 function rankCatalogItems(items,query,limit=8){return (Array.isArray(items)?items:[]).map(item=>({...item,match_score:scoreCatalogItem(query,item)})).filter(item=>item.match_score>=0.24).sort((a,b)=>b.match_score-a.match_score).slice(0,limit)}
 function catalogCategoryLabel(value){
@@ -393,7 +416,7 @@ function extractCatalogPhrases(source){
   let phrase=match[1].replace(/\s+/g,' ').trim().split(/\b(?:бюджет|почта|цена|телефон|номер)\b/i)[0].trim();
   const words=phrase.split(/\s+/);
   while(words.length&&stop.has(words[words.length-1].toLowerCase()))words.pop();
-  while(words.length&&/^(автомобиль|автомобиля|машину|машина|машины|авто|транспорт|марки|модель|одежду|одежда|куртку|куртка|футболку|рюкзак|кобуру|штаны|джинсы|кроссовки|обувь)$/i.test(words[0]))words.shift();
+  while(words.length&&/^(автомобиль|автомобиля|машину|машина|машины|авто|транспорт|марки|модель)$/i.test(words[0]))words.shift();
   phrase=words.join(' ').trim();
   if(phrase&&!output.some(item=>catalogNormalize(item)===catalogNormalize(phrase)))output.push(phrase);
  }
