@@ -427,7 +427,10 @@ function extractCatalogPhrases(source){
  }
  return output.slice(0,5);
 }
-function extractVehicleQueries(source){return extractCatalogPhrases(source).filter(value=>/[a-z]/i.test(value)||/\d/.test(value))}
+function extractVehicleQueries(source){
+ const brands=new Set(['порше','порш','бугатти','бугати','бугат','бмв','мерседес','ламборгини','феррари','ауди','тойота','ниссан','форд','шевроле','фольксваген','макларен','мазерати','бентли','роллсройс','субару','хонда','лексус','инфинити','мазда']);
+ return extractCatalogPhrases(source).filter(value=>/[a-z]/i.test(value)||/\d/.test(value)||value.split(/\s+/).some(token=>brands.has(token.toLowerCase())));
+}
 function extractClothingQueries(source){
  if(!/(одежд|куртк|пальто|футбол|рюкзак|кобур|обув|кроссов|штаны|джинс|маск|перчат|очки|кепк|шапк|шлем|часы|сумк|плать|jacket|hoodie|sweatshirt|sweater|shirt|pants|trousers|jeans|sneakers|shoes|boots|gloves|hat|cap|mask|backpack|bag|glasses|coat|dress|suit|vest|top|bottom|scarf|belt|tie|underwear|watch|jewelry)/i.test(source))return [];
  return extractCatalogPhrases(source);
