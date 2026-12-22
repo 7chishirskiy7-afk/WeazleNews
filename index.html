@@ -534,7 +534,9 @@ async function openCatalogDetails(card){
  renderDetailFacts([['Состояние','Загрузка…']]);
  $('clothingDetail').classList.add('open');$('clothingDetail').setAttribute('aria-hidden','false');document.body.classList.add('modal-open');
  try{
-  const endpoint=type==='clothing'?'/api/clothing-variants?id='+encodeURIComponent(id)+'&category='+encodeURIComponent(card.dataset.clothingCategory||'top')+'&gender='+encodeURIComponent(card.dataset.clothingGender||'male')+'/api/vehicle-details?url='+encodeURIComponent(card.dataset.catalogUrl||item.url)+'&v=2';
+  const endpoint=type==='clothing'
+   ?'/api/clothing-variants?id='+encodeURIComponent(id)+'&category='+encodeURIComponent(card.dataset.clothingCategory||'top')+'&gender='+encodeURIComponent(card.dataset.clothingGender||'male')+'&v=2'
+   :'/api/vehicle-details?url='+encodeURIComponent(card.dataset.catalogUrl||item.url)+'&v=2';
   const response=await fetch(endpoint);const data=await response.json();if(!response.ok)throw new Error(data.error||'Не удалось загрузить сведения');
   if(type==='vehicles'){
    renderDetailFacts([['Можно передать',data.transferable],['Можно продать',data.sellable],['Нитро',data.nitro==null?item.nitro:data.nitro],['Тип топлива',data.fuel],['Багажник',data.trunk],['Разгон 0–100 км/ч',data.acceleration]]);
