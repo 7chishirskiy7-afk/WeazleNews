@@ -5,11 +5,31 @@ export default async function handler(req, res) {
   }
 
   const id = String(req.query?.id || '').trim().toLowerCase();
-  if (!/^[a-z0-9_-]{1,60}$/.test(id)) {
-    return res.status(400).end('Invalid vehicle image ID');
-  }
+  const rawSource = String(req.query?.src || '').trim();
+  let imageUrl = '';
 
-  const imageUrl = 'https://cdn.majestic-files.net/public/master/static/img/vehicles/' + encodeURIComponent(id) + '.png';
+  if (rawSource) {
+    try {
+      const parsed = new URL(rawSource);
+      if (
+        parsed.protocol !== 'https:' ||
+        parsed.hostname !== 'cdn.majestic-files.net' ||
+        !parsed.pathname.startsWith('/public/master/static/img/vehicles/') ||
+        !/\\.(?:png|webp|jpe?g)$/i.test(parsed.pathname) ||
+        parsed.username || parsed.password
+      ) {
+        return res.status(400).end('Invalid official vehicle image URL');
+      }
+      imageUrl = parsed.href;
+    } catch {
+      return res.status(400).end('Invalid official vehicle image URL');
+    }
+  } else {
+    if (!/^[a-z0-9_-]{1,60}$/.test(id)) {
+      return res.status(400).end('Invalid vehicle image ID');
+    }
+    imageUrl = 'https://cdn.majestic-files.net/public/master/static/img/vehicles/' + encodeURIComponent(id) + '.png';
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
 
