@@ -300,18 +300,21 @@ function catalogSimilarity(a,b){
  return 1-row[b.length]/Math.max(a.length,b.length);
 }
 function scoreCatalogItem(query,item){
- const q=catalogNormalize(query),target=catalogNormalize([item.name,item.unique_id,item.category].join(' '));
+ const q=catalogNormalize(query),name=catalogNormalize(item.name),target=catalogNormalize([item.name,item.unique_id,item.category].join(' '));
  if(!q||!target)return 0;if(target.includes(q))return 1;
- const qt=q.split(/\s+/),tt=target.split(/\s+/);
- return qt.reduce((sum,token)=>{
+ const qTokens=q.split(/\s+/),targetTokens=target.split(/\s+/),nameTokens=name.split(/\s+/);
+ const average=qTokens.reduce((sum,token)=>{
   let best=0;
-  for(const candidate of tt){
+  for(const candidate of targetTokens){
    const similarity=catalogSimilarity(token,candidate);
    const contains=token.length>=3&&(candidate.includes(token)||token.includes(candidate))?Math.min(token.length,candidate.length)/Math.max(token.length,candidate.length):0;
    best=Math.max(best,similarity,contains);
   }
   return sum+best;
- },0)/qt.length;
+ },0)/qTokens.length;
+ const extraNameTokens=Math.max(0,nameTokens.length-qTokens.length);
+ const extraNumeric=nameTokens.filter(token=>/\d/.test(token)&&!qTokens.includes(token)).length;
+ return Math.max(0,average-extraNameTokens*.035-extraNumeric*.055);
 }
 function rankCatalogItems(items,query,limit=8){return (Array.isArray(items)?items:[]).map(item=>({...item,match_score:scoreCatalogItem(query,item)})).filter(item=>item.match_score>=0.24).sort((a,b)=>b.match_score-a.match_score).slice(0,limit)}
 function catalogCategoryLabel(value){
