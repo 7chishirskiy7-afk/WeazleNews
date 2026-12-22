@@ -512,9 +512,8 @@ function renderServiceStatus(status){
  const cls=x=>x==='ok'?'ok':x==='fallback'||x==='review'?'review':x==='error'||x==='unavailable'?'error':'';
  const providerText=providers.map(p=>p.name+': '+label(p.status)+(p.message?' — '+p.message:'')).join('\n')||'Статус не получен.';
  const allChecks=[...checks,...clothingChecks];
- const wikiText=allChecks.length?allChecks.map(c=>c.mention+': '+(c.status==='matched'?'→ '+(c.official_name||'найдено'):(c.message||'нужна сверка'))+(c.error?'\\n'+c.error:'')).join('\\n'):'Проверка транспорта и одежды не требовалась.';
+ const wikiText=allChecks.length?allChecks.map(c=>c.mention+': '+(c.status==='matched'?'→ '+(c.official_name||'найдено'):(c.message||'нужна сверка'))+(c.error?'\n'+c.error:'')).join('\n'):'Проверка транспорта и одежды не требовалась.';
  const links=allChecks.filter(c=>c.url).map(c=>'<a target="_blank" rel="noopener noreferrer" href="'+escapeHtml(c.url)+'">'+escapeHtml(c.official_name||'Открыть Wiki')+'</a>').join('');
- const links=checks.filter(c=>c.url).map(c=>'<a target="_blank" rel="noopener noreferrer" href="'+escapeHtml(c.url)+'">'+escapeHtml(c.official_name||'Открыть Wiki')+'</a>').join('');
  $('serviceGrid').innerHTML=
   '<div class="service-card '+cls(ai.status)+'"><b>ИИ-проверка</b><small>'+escapeHtml(label(ai.status)+(ai.provider?' · '+ai.provider:''))+'</small></div>'+
   '<div class="service-card '+(providers.some(p=>p.status==='error')?'error':'ok')+'"><b>Gemini / Groq</b><small>'+escapeHtml(providerText)+'</small></div>'+
