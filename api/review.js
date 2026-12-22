@@ -41,10 +41,11 @@ export default async function handler(req, res) {
             if (parsed.protocol === 'https:' && parsed.hostname === 'wiki.gta5majestic.com' && pathOk) url = parsed.href;
           } catch {}
           const name = String(item?.name || '').replace(/[\r\n<>]/g, ' ').trim().slice(0, 120);
+          const real_name = String(item?.real_name || '').replace(/[\r\n<>]/g, ' ').trim().slice(0, 120);
           const unique_id = String(item?.unique_id || item?.item_id || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 40);
           if (!name || !url || !unique_id) return null;
           const score = Number(item?.score);
-          return { name, unique_id, category: String(item?.category || '').slice(0, 40), url, score: Number.isFinite(score) ? Math.max(0, Math.min(1, score)) : null };
+          return { name, real_name, unique_id, category: String(item?.category || '').slice(0, 40), url, score: Number.isFinite(score) ? Math.max(0, Math.min(1, score)) : null };
         }).filter(Boolean)
       };
     }).filter(group => group.query && group.candidates.length);
@@ -59,7 +60,7 @@ export default async function handler(req, res) {
 ${JSON.stringify(safeCatalogHints)}
 Правила работы с каталогом:
 - Названия в каталоге — официальные написания Majestic Wiki.
-- unique_id — внутренний ID транспорта или одежды; используй его для сопоставления с ошибочным, разговорным или реальным названием.
+- real_name — реальное название модели, если оно однозначно восстановлено по ID; используй его как поисковый синоним игрового названия. Если объявление написано с реальным названием, в corrected_text укажи официальную игровую модель из поля name.
 - Реальная марка автомобиля может отличаться от вымышленной марки на Wiki. Сверяй модель, цифры, индекс и ID, а не только марку.
 - Если карточка подходит однозначно, используй точное поле name в corrected_text.
 - Если вариантов несколько или подходящей карточки нет, не угадывай; оставь исходное название и укажи ручную сверку.
@@ -88,11 +89,11 @@ ${JSON.stringify(safeCatalogHints)}
 - Используй формат имя.ds.gg, не имя@ds.gg.
 - Не добавляй домен повторно.
 - НИКОГДА не придумывай, не генерируй и не подставляй почту или телефон.
-- Если в исходном объявлении нет контакта, оставь его отсутствие как есть и укажи пункт 1.4 в нарушениях. Не используй примеры, имя игрока или случайный адрес.
+- Пункт 1.4 выполнен, если есть хотя бы один контакт: почта в corrected_text, телефон в corrected_text ИЛИ отмечен флажок автоматического телефона. Это логика «ИЛИ», не требуй сразу оба контакта. Не добавляй контакт от себя.
 - Если контакт уже указан, сохрани его ровно один раз.
 - Если регламент противоречит этому формату, сообщи о конфликте.
 - Никогда не добавляй почту или телефон из примеров регламента, системных подсказок или догадок.
-- Оценивай бюджет и контакты по итоговому corrected_text. Не оставляй нарушение 1.8 или 1.4, если итоговый текст уже соответствует правилу.
+- При отмеченном автоматическом телефоне не указывай 1.4, даже если в тексте нет почты и номера. Если есть почта, не указывай 1.4 и без галочки. Если есть телефон в тексте, также не указывай 1.4.
 
 3. ПРЕДМЕТЫ И ТРАНСПОРТ
 - Не придумывай названия автомобилей, предметов, цены и характеристики.
@@ -122,7 +123,7 @@ ${JSON.stringify(safeCatalogHints)}
 - При любом результате возвращай черновик.
 
 Учитывай лимит ${safeLimit} символов.
-Автоматический телефон прикреплён: ${systemPhoneAttached ? 'да' : 'нет'}.
+Автоматический телефон прикреплён: ${systemPhoneAttached === true ? 'да' : 'нет'}.
 
 РЕГЛАМЕНТ:
 ${String(rules).slice(0, 11000)}`;
@@ -282,13 +283,16 @@ ${catalogPrompt}`;
   function reconcileFinalViolations(result, sourceText) {
     const corrected = String(result.corrected_text || '');
     const goodBudget = /\bбюджет\s*:\s*(?:свободный|\d[\d.]*\$?)/i.test(corrected);
-    const username = sourceMailUsername(sourceText);
-    const goodMail = !!username && corrected.toLowerCase().includes((username + '.ds.gg').toLowerCase());
+    const hasMail = /\b[a-z0-9][a-z0-9._-]*\.ds\.gg\b/i.test(corrected);
+    const hasPhone = /(?:телефон|номер|тел\.?|phone|tel\.?)\s*[:：-]?\s*\+?\d[\d\s-]{0,14}/i.test(corrected);
+    const automaticPhone = systemPhoneAttached === true;
+    const exempt = /(банкомат|реклама\s+бизнеса|частное\s+мероприятие|предвыборн\w+\s+агитац|услуг\w+\s+weazel)/i.test(corrected || sourceText);
+    const goodContact = hasMail || hasPhone || automaticPhone || exempt;
     const before = result.violations.length;
     result.violations = result.violations.filter(item => {
       const rule = String(item.rule || '').trim();
       if (/^1[.]8(?:\b|\s|\/)/.test(rule) && goodBudget) return false;
-      if (/^1[.]4(?:\b|\s|\/)/.test(rule) && goodMail) return false;
+      if (/^1[.]4(?:\b|\s|\/)/.test(rule) && goodContact) return false;
       return true;
     });
     if (before !== result.violations.length) {
@@ -444,17 +448,23 @@ ${catalogPrompt}`;
   // Получение карточек автомобилей из каталога.
   function scoreVehicle(mention, card) {
     const input = normalizeForMatch(mention);
-    const name = normalizeForMatch(card.name);
-    const slug = normalizeForMatch(card.slug);
     const compactInput = input.replace(/\s+/g, '');
-    const textScore = Math.max(similarity(compactInput, name.replace(/\s+/g, '')), similarity(compactInput, slug.replace(/\s+/g, '')));
-    // Real-world makes can differ from Majestic's fictional makes; compare model codes separately.
+    const fields = [card.name, card.real_name, card.slug, card.unique_id]
+      .map(value => normalizeForMatch(value).replace(/\s+/g, ''))
+      .filter(Boolean);
+    const textScore = fields.reduce((best, value) => {
+      if (compactInput.length >= 3 && value.includes(compactInput)) return 1;
+      return Math.max(best, similarity(compactInput, value));
+    }, 0);
+
+    // Search the genuine model alias as well as the fictional Majestic name.
     const modelTokens = input.split(/\s+/).filter(token => /\d/.test(token));
-    const cardModelTokens = name.split(/\s+/).filter(token => /\d/.test(token));
+    const candidateModelTokens = normalizeForMatch([card.name, card.real_name].join(' '))
+      .split(/\s+/).filter(token => /\d/.test(token));
     if (!modelTokens.length) return textScore;
-    const matched = modelTokens.filter(token => cardModelTokens.includes(token)).length;
+    const matched = modelTokens.filter(token => candidateModelTokens.includes(token)).length;
     const coverage = matched / modelTokens.length;
-    const extras = cardModelTokens.filter(token => !modelTokens.includes(token)).length;
+    const extras = candidateModelTokens.filter(token => !modelTokens.includes(token)).length;
     return Math.max(textScore, Math.max(0, coverage - extras * 0.14));
   }
 
