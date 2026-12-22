@@ -416,10 +416,16 @@ function renderWikiCatalog(){
  $('wikiCatalogMeta').textContent=(data.loaded||data.items.length)+' из '+(data.total||data.items.length)+(data.partial?' · загружено частично':'');
  $('wikiCatalogStatus').textContent=(data.partial?'Каталог загружен не полностью. ':'')+'Источник: Majestic Wiki · '+(data.pagesLoaded||1)+' из '+(data.pageCount||1)+' страниц · обновлён '+new Date(data.updatedAt||Date.now()).toLocaleString('ru-RU');
  $('wikiCatalogGrid').innerHTML=shown.length?shown.map(item=>{
-  const image=item.image_url?'<img loading="lazy" src="'+escapeHtml(item.image_url)+'" alt="'+escapeHtml(item.name)+'">':'<div class="catalog-image-placeholder">WN</div>';
+  const image=item.image_url?'<img data-catalog-image="1" loading="lazy" src="'+escapeHtml(item.image_url)+'" alt="'+escapeHtml(item.name)+'">':'<div class="catalog-image-placeholder">WN</div>';
   const realName=item.real_name?'<small class="real-name">Реальный аналог: '+escapeHtml(item.real_name)+'</small>':'<small class="real-name">Реальный аналог не указан в каталоге</small>';
   return '<article class="catalog-item"><div class="catalog-item-title"><strong>'+escapeHtml(item.name)+'</strong></div>'+image+'<div class="catalog-item-body">'+realName+'<small>ID: '+escapeHtml(item.unique_id)+'</small><small>'+escapeHtml(catalogCategoryLabel(item.category))+'</small><a href="'+escapeHtml(item.url)+'" target="_blank" rel="noopener noreferrer">Открыть в Wiki ↗</a></div></article>';
  }).join(''):'<div class="empty-note">Совпадений не найдено.</div>';
+ $('wikiCatalogGrid').querySelectorAll('img[data-catalog-image]').forEach(img=>img.addEventListener('error',()=>{
+  const placeholder=document.createElement('div');
+  placeholder.className='catalog-image-placeholder';
+  placeholder.textContent='Фото недоступно';
+  img.replaceWith(placeholder);
+ }));
  if(ranked.length>shown.length)$('wikiCatalogStatus').textContent+=' · показано '+shown.length+' из '+ranked.length+' результатов';
 }
 async function openWikiCatalog(type){setWikiCatalogType(type);showPage('wikiCatalog');try{await loadWikiCatalog(activeWikiCatalogType)}catch{}}
