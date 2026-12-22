@@ -10,7 +10,7 @@
       "maxDuration": 30
     },
     "api/clothing-variants.js": {
-      "maxDuration": 15
+      "maxDuration": 20
     }
   }
 }
