@@ -40,6 +40,26 @@ textarea,input,select{background:#0a1119;border-color:#2b3c4d}textarea:focus,inp
 @media(max-width:900px){.side-foot{display:none}}@media(max-width:600px){.schedule-modal{padding:10px}.schedule-modal-card{padding:17px}.schedule-modal-grid,.schedule-upcoming{grid-template-columns:1fr}.upcoming-item:nth-child(odd){border-right:0}.coming-soon{min-height:300px}}
 @media(prefers-reduced-motion:reduce){button,.panel,.sidebar-schedule,.live-dot{animation:none!important;transition:none!important}}
 
+
+.nav-dropdown{position:relative}
+.nav-dropdown>.nav-submenu{display:none;position:absolute;left:calc(100% + 7px);top:0;z-index:60;min-width:155px;padding:7px;border:1px solid #3a5067;border-radius:12px;background:linear-gradient(145deg,#17283a,#0b111a);box-shadow:0 18px 45px #0009}
+.nav-dropdown:hover>.nav-submenu,.nav-dropdown:focus-within>.nav-submenu{display:grid;gap:5px}
+.nav-dropdown .nav-submenu button{width:100%;padding:9px 11px;border:1px solid transparent;border-radius:8px;background:#ffffff06;color:#dce8f3;text-align:left;font-size:12px;white-space:nowrap}
+.nav-dropdown .nav-submenu button:hover{background:#26394c;border-color:#52718d}
+.nav-caret{margin-left:auto;color:#91a1b2;font-size:12px}
+.catalog-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0}
+.catalog-tabs{display:flex;gap:7px;flex-wrap:wrap}.catalog-tabs button{padding:8px 12px;font-size:12px}.catalog-tabs button.active{background:#2a1b25;border-color:#82404a;color:#fff}
+.catalog-filters{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:9px}.catalog-status{margin:11px 0;color:var(--muted);font-size:11px;white-space:pre-wrap}
+.catalog-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:11px;margin-top:13px}
+.catalog-item{min-width:0;overflow:hidden;border:1px solid #2c4053;border-radius:12px;background:linear-gradient(145deg,#111c28,#0b121b);transition:transform .18s,border-color .18s,box-shadow .18s}
+.catalog-item:hover{transform:translateY(-2px);border-color:#6685a3;box-shadow:0 10px 26px #0006}
+.catalog-item>img,.catalog-image-placeholder{display:flex;width:100%;height:125px;object-fit:contain;background:radial-gradient(ellipse at 50% 55%,#2a3c50,#0a111a 72%);padding:8px}
+.catalog-image-placeholder{align-items:center;justify-content:center;color:#7a8fa4;font-size:20px;font-weight:900;letter-spacing:.12em}
+.catalog-item-body{display:grid;gap:4px;padding:10px}.catalog-item-body strong{font-size:12px;line-height:1.35;min-height:32px}.catalog-item-body small{font-size:10px;color:var(--muted)}
+.catalog-item-body a{margin-top:3px;color:#a9c9f5;font-size:10px;text-decoration:none}.catalog-item-body a:hover{text-decoration:underline}
+@media(max-width:900px){.nav-dropdown>.nav-submenu{top:calc(100% + 5px);left:0}}
+@media(max-width:600px){.catalog-filters{grid-template-columns:1fr}.catalog-toolbar{align-items:flex-start;flex-direction:column}.catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 </style>
 </head>
 <body>
@@ -47,7 +67,13 @@ textarea,input,select{background:#0a1119;border-color:#2b3c4d}textarea:focus,inp
 <aside class="sidebar">
  <div class="brand"><div class="logo">W</div><div><strong>WEAZEL NEWS</strong><small>EDITORIAL WORKSPACE</small></div></div>
  <div><div class="nav-label">Рабочее пространство</div><nav class="nav">
-  <button class="active" data-page="editor"><span class="ico">✎</span>Редактор объявлений</button>
+  <div class="nav-dropdown">
+   <button class="active" data-page="editor"><span class="ico">✎</span>Редактор объявлений <span class="nav-caret">⌄</span></button>
+   <div class="nav-submenu">
+    <button type="button" data-catalog-type="vehicles">🚗 Машины</button>
+    <button type="button" data-catalog-type="clothing">👕 Одежда</button>
+   </div>
+  </div>
   <button data-page="news"><span class="ico">▣</span>News Department</button>
   <button data-page="rules"><span class="ico">☷</span>База правил</button>
   <button data-page="settings"><span class="ico">⚙</span>Настройки</button>
@@ -102,6 +128,25 @@ textarea,input,select{background:#0a1119;border-color:#2b3c4d}textarea:focus,inp
   <section class="page" id="events">
    <div class="coming-soon panel"><div class="coming-orbit"><span>ED</span></div><div class="eyebrow">WEAZEL NEWS / EVENT DEPARTMENT</div><h2 class="section-title">Event Department</h2><p class="sub">Планировщик мероприятий и инструменты отдела появятся здесь позже.</p><span class="soon-pill"><i></i> СКОРО</span></div>
   </section>
+ <section class="page" id="wikiCatalog">
+  <p class="sub">Полный каталог Majestic Wiki. Поиск по официальному названию, внутреннему ID или категории.</p>
+  <div class="panel">
+   <div class="panel-head"><h3 id="wikiCatalogTitle">Каталог транспорта</h3><span class="hint" id="wikiCatalogMeta">Загрузка не выполнялась</span></div>
+   <div class="catalog-toolbar">
+    <div class="catalog-tabs">
+     <button type="button" class="active" data-catalog-tab="vehicles">🚗 Машины</button>
+     <button type="button" data-catalog-tab="clothing">👕 Одежда</button>
+    </div>
+    <button type="button" id="wikiCatalogRefresh">Обновить каталог</button>
+   </div>
+   <div class="catalog-filters">
+    <input id="wikiCatalogSearch" placeholder="Поиск по названию или ID…">
+    <select id="wikiCatalogCategory"><option value="">Все категории</option></select>
+   </div>
+   <div id="wikiCatalogStatus" class="catalog-status">Каталог загрузится при открытии раздела.</div>
+   <div id="wikiCatalogGrid" class="catalog-grid"><div class="empty-note">Выбери «Машины» или «Одежда».</div></div>
+  </div>
+ </section>
  <section class="page" id="rules">
   <p class="sub">Краткий справочник основных требований. Полный переданный регламент хранится в настройках редактора.</p>
   <div class="panel"><input id="ruleSearch" placeholder="Поиск по пункту или теме"><div class="chips"><span class="chip">Лимит 300 символов</span><span class="chip">До 2 контактов</span><span class="chip">Без тегов</span><span class="chip">Почта: только если указана</span></div></div>
@@ -235,8 +280,139 @@ function toast(message='Готово'){const t=$('toast');t.textContent=message;
 async function copyText(value){if(!value){toast('Нет текста для копирования');return}try{await navigator.clipboard.writeText(value);toast('Скопировано')}catch(e){const a=document.createElement('textarea');a.value=value;document.body.append(a);a.select();document.execCommand('copy');a.remove();toast('Скопировано')}}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function getLimit(){return Math.max(1,Math.min(3000,Number(localStorage.getItem(STORAGE.limit)||$('limit')?.value||300)))}
-function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));$('pageTitle').textContent=({editor:'Редактор объявлений',news:'News Department',rules:'База правил',settings:'Настройки',events:'Event Department'})[id]||'Weazel News'}
+function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));$('pageTitle').textContent=({editor:'Редактор объявлений',news:'News Department',rules:'База правил',settings:'Настройки',events:'Event Department',wikiCatalog:'Каталог Majestic Wiki'})[id]||'Weazel News'}
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+document.querySelectorAll('[data-catalog-type]').forEach(b=>b.addEventListener('click',()=>openWikiCatalog(b.dataset.catalogType)));
+document.querySelectorAll('[data-catalog-tab]').forEach(b=>b.addEventListener('click',()=>openWikiCatalog(b.dataset.catalogTab)));
+$('wikiCatalogSearch').addEventListener('input',renderWikiCatalog);
+$('wikiCatalogCategory').addEventListener('change',renderWikiCatalog);
+$('wikiCatalogRefresh').addEventListener('click',()=>loadWikiCatalog(activeWikiCatalogType,true));
+
+
+const wikiCatalogState={vehicles:null,clothing:null};
+const wikiCatalogRequests={vehicles:null,clothing:null};
+let activeWikiCatalogType='vehicles';
+function catalogNormalize(value){return String(value||'').toLocaleLowerCase('en').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zа-яё0-9]+/gi,' ').trim()}
+function catalogSimilarity(a,b){
+ if(!a||!b)return 0;if(a===b)return 1;
+ const row=Array.from({length:b.length+1},(_,i)=>i);
+ for(let i=1;i<=a.length;i++){let previous=row[0];row[0]=i;for(let j=1;j<=b.length;j++){const saved=row[j];row[j]=Math.min(row[j]+1,row[j-1]+1,previous+(a[i-1]===b[j-1]?0:1));previous=saved;}}
+ return 1-row[b.length]/Math.max(a.length,b.length);
+}
+function scoreCatalogItem(query,item){
+ const q=catalogNormalize(query),target=catalogNormalize([item.name,item.unique_id,item.category].join(' '));
+ if(!q||!target)return 0;if(target.includes(q))return 1;
+ const qt=q.split(/\s+/),tt=target.split(/\s+/);
+ return qt.reduce((sum,token)=>{
+  let best=0;
+  for(const candidate of tt){
+   const similarity=catalogSimilarity(token,candidate);
+   const contains=token.length>=3&&(candidate.includes(token)||token.includes(candidate))?Math.min(token.length,candidate.length)/Math.max(token.length,candidate.length):0;
+   best=Math.max(best,similarity,contains);
+  }
+  return sum+best;
+ },0)/qt.length;
+}
+function rankCatalogItems(items,query,limit=8){return (Array.isArray(items)?items:[]).map(item=>({...item,match_score:scoreCatalogItem(query,item)})).filter(item=>item.match_score>=0.24).sort((a,b)=>b.match_score-a.match_score).slice(0,limit)}
+function catalogCategoryLabel(value){
+ const labels={car:'Легковые',freight:'Грузовые',motorcycle:'Мотоциклы',bicycle:'Велосипеды',helicopter:'Вертолёты',plane:'Самолёты',water:'Водный транспорт',boat:'Лодки',top:'Верх',bag:'Сумки и рюкзаки',accessories:'Аксессуары',shoes:'Обувь',legs:'Низ',mask:'Маски'};
+ return labels[value]||value||'Другое';
+}
+function setWikiCatalogType(type){
+ activeWikiCatalogType=type==='clothing'?'clothing':'vehicles';
+ $('wikiCatalogTitle').textContent=activeWikiCatalogType==='clothing'?'Каталог одежды':'Каталог транспорта';
+ document.querySelectorAll('[data-catalog-tab]').forEach(b=>b.classList.toggle('active',b.dataset.catalogTab===activeWikiCatalogType));
+ $('wikiCatalogSearch').placeholder=activeWikiCatalogType==='clothing'?'Поиск одежды по названию или ID…':'Поиск машины по названию или ID…';
+}
+async function loadWikiCatalog(type,force=false){
+ type=type==='clothing'?'clothing':'vehicles';
+ if(!force&&wikiCatalogState[type])return wikiCatalogState[type];
+ if(wikiCatalogRequests[type])return wikiCatalogRequests[type];
+ const key='wn_wiki_catalog_'+type;
+ if(!force){
+  try{
+   const saved=JSON.parse(localStorage.getItem(key)||'null');
+   if(saved?.data?.items?.length&&Date.now()-saved.cachedAt<6*60*60*1000){
+    wikiCatalogState[type]=saved.data;if(activeWikiCatalogType===type)renderWikiCatalog();return saved.data;
+   }
+  }catch{}
+ }
+ wikiCatalogRequests[type]=(async()=>{
+  if(activeWikiCatalogType===type)$('wikiCatalogStatus').textContent='Загружаю полный каталог Majestic Wiki…';
+  try{
+   const response=await fetch('/api/catalog?type='+encodeURIComponent(type)+(force?'&refresh=1':''));
+   const data=await response.json();
+   if(!response.ok)throw new Error(data.details||data.error||('HTTP '+response.status));
+   if(!Array.isArray(data.items))throw new Error('Сервер вернул каталог без списка карточек.');
+   wikiCatalogState[type]=data;
+   try{localStorage.setItem(key,JSON.stringify({cachedAt:Date.now(),data}));}catch{}
+   if(activeWikiCatalogType===type)renderWikiCatalog();
+   return data;
+  }catch(error){
+   if(activeWikiCatalogType===type){
+    $('wikiCatalogStatus').textContent='Не удалось загрузить каталог: '+error.message;
+    $('wikiCatalogMeta').textContent='Ошибка загрузки';
+    $('wikiCatalogGrid').innerHTML='<div class="empty-note">Каталог временно недоступен. Попробуй обновить его позже.</div>';
+   }
+   throw error;
+  }finally{wikiCatalogRequests[type]=null;}
+ })();
+ return wikiCatalogRequests[type];
+}
+function renderWikiCatalog(){
+ const type=activeWikiCatalogType,data=wikiCatalogState[type],query=$('wikiCatalogSearch').value.trim();
+ if(!data?.items?.length){$('wikiCatalogGrid').innerHTML='<div class="empty-note">Каталог ещё не загружен.</div>';return}
+ const categories=[...new Set(data.items.map(item=>item.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+ const select=$('wikiCatalogCategory'),previous=select.value;
+ select.innerHTML='<option value="">Все категории</option>'+categories.map(value=>'<option value="'+escapeHtml(value)+'">'+escapeHtml(catalogCategoryLabel(value))+'</option>').join('');
+ select.value=categories.includes(previous)?previous:'';
+ const filtered=data.items.filter(item=>!select.value||item.category===select.value);
+ const ranked=query?filtered.map(item=>({...item,match_score:scoreCatalogItem(query,item)})).filter(item=>item.match_score>=0.22).sort((a,b)=>b.match_score-a.match_score):filtered;
+ const shown=ranked.slice(0,100);
+ $('wikiCatalogMeta').textContent=(data.loaded||data.items.length)+' из '+(data.total||data.items.length)+(data.partial?' · загружено частично':'');
+ $('wikiCatalogStatus').textContent=(data.partial?'Каталог загружен не полностью. ':'')+'Источник: Majestic Wiki · '+(data.pagesLoaded||1)+' из '+(data.pageCount||1)+' страниц · обновлён '+new Date(data.updatedAt||Date.now()).toLocaleString('ru-RU');
+ $('wikiCatalogGrid').innerHTML=shown.length?shown.map(item=>{
+  const image=item.image_url?'<img loading="lazy" src="'+escapeHtml(item.image_url)+'" alt="'+escapeHtml(item.name)+'">':'<div class="catalog-image-placeholder">WN</div>';
+  return '<article class="catalog-item">'+image+'<div class="catalog-item-body"><strong>'+escapeHtml(item.name)+'</strong><small>ID: '+escapeHtml(item.unique_id)+'</small><small>'+escapeHtml(catalogCategoryLabel(item.category))+'</small><a href="'+escapeHtml(item.url)+'" target="_blank" rel="noopener noreferrer">Открыть в Wiki ↗</a></div></article>';
+ }).join(''):'<div class="empty-note">Совпадений не найдено.</div>';
+ if(ranked.length>shown.length)$('wikiCatalogStatus').textContent+=' · показаны первые 100 результатов';
+}
+async function openWikiCatalog(type){setWikiCatalogType(type);showPage('wikiCatalog');try{await loadWikiCatalog(activeWikiCatalogType)}catch{}}
+function extractCatalogPhrases(source){
+ const output=[],pattern=/(?:^|[^\p{L}\p{N}_])(?:куплю|покупаю|продам|продаю|обменяю|арендую|сдам)\s+([^.!?;\n]+)/giu;
+ const stop=new Set(['бюджет','почта','цена','торг','срочно','недорого','дорого','куплю','продам','телефон','номер']);
+ let match;
+ while((match=pattern.exec(String(source||''))!==null){
+  let phrase=match[1].replace(/\s+/g,' ').trim().split(/\b(?:бюджет|почта|цена|телефон|номер)\b/i)[0].trim();
+  const words=phrase.split(/\s+/);
+  while(words.length&&stop.has(words[words.length-1].toLowerCase()))words.pop();
+  while(words.length&&/^(автомобиль|автомобиля|машину|машина|машины|авто|транспорт|марки|модель|одежду|одежда|куртку|куртка|футболку|рюкзак|кобуру|штаны|джинсы|кроссовки|обувь)$/i.test(words[0]))words.shift();
+  phrase=words.join(' ').trim();
+  if(phrase&&!output.some(item=>catalogNormalize(item)===catalogNormalize(phrase)))output.push(phrase);
+ }
+ return output.slice(0,5);
+}
+function extractVehicleQueries(source){return extractCatalogPhrases(source).filter(value=>/[a-z]/i.test(value)||/\d/.test(value))}
+function extractClothingQueries(source){
+ if(!/(одежд|куртк|пальто|футбол|рюкзак|кобур|обув|кроссов|штаны|джинс|маск|перчат|очки|кепк|шапк|шлем|часы|сумк|плать|jacket|hoodie|shirt|pants|jeans|sneakers|shoes|gloves|hat|mask|backpack|bag|glasses|coat|dress|t-shirt)/i.test(source))return [];
+ return extractCatalogPhrases(source);
+}
+async function prepareCatalogHints(source){
+ const vehicles=extractVehicleQueries(source),clothing=extractClothingQueries(source);
+ const hints={vehicles:[],clothing:[]},jobs=[];
+ if(vehicles.length)jobs.push(loadWikiCatalog('vehicles').catch(()=>null));
+ if(clothing.length)jobs.push(loadWikiCatalog('clothing').catch(()=>null));
+ await Promise.all(jobs);
+ if(vehicles.length&&wikiCatalogState.vehicles)for(const query of vehicles){
+  const candidates=rankCatalogItems(wikiCatalogState.vehicles.items,query,8).map(item=>({name:item.name,unique_id:item.unique_id,category:item.category,url:item.url}));
+  hints.vehicles.push({query,candidates});
+ }
+ if(clothing.length&&wikiCatalogState.clothing)for(const query of clothing){
+  const candidates=rankCatalogItems(wikiCatalogState.clothing.items,query,8).map(item=>({name:item.name,unique_id:item.unique_id,category:item.category,url:item.url}));
+  hints.clothing.push({query,candidates});
+ }
+ return hints;
+}
 
 function normalizeMail(value){
  let s=String(value||'');
