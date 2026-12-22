@@ -1,6 +1,13 @@
 {
   "functions": {
-    "api/review.js": { "maxDuration": 30 },
-    "api/catalog.js": { "maxDuration": 30 }
+    "api/review.js": {
+      "maxDuration": 30
+    },
+    "api/catalog.js": {
+      "maxDuration": 30
+    },
+    "api/vehicle-image.js": {
+      "maxDuration": 30
+    }
   }
 }
