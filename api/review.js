@@ -455,10 +455,13 @@ ${catalogPrompt}`;
     if (!candidate?.name || !candidate?.unique_id || !candidate?.url) throw new Error('Неполная карточка транспорта');
     const url = new URL(candidate.url);
     if (url.hostname !== 'wiki.gta5majestic.com' || !url.pathname.startsWith('/en/vehicles/')) throw new Error('Недопустимая ссылка транспорта');
+    const parts = url.pathname.split('/').filter(Boolean);
+    const pathId = ['car','freight','motorcycle','bicycle','helicopter','plane','water','boat','cargo'].includes(parts[2]) ? parts[3] : parts[2];
+    if (pathId !== candidate.unique_id) throw new Error('ID в URL не совпадает с ID кандидата');
     const detailHtml = await fetchWikiPage(url.href);
     const detailText = normalizeForMatch(stripHtml(detailHtml));
-    if (!detailText.includes(normalizeForMatch(candidate.name)) || !detailText.includes(normalizeForMatch(candidate.unique_id))) {
-      throw new Error('Официальное название или уникальный ID не подтвердились на странице транспорта');
+    if (!detailText.includes(normalizeForMatch(candidate.name))) {
+      throw new Error('Официальное название не подтвердилось на странице транспорта');
     }
     return true;
   }
@@ -506,10 +509,12 @@ ${catalogPrompt}`;
     if (!candidate?.name || !candidate?.unique_id || !candidate?.url) throw new Error('Неполная карточка одежды');
     const url = new URL(candidate.url);
     if (url.hostname !== 'wiki.gta5majestic.com' || !/^\/en\/clothes\/(?:male|female)\//i.test(url.pathname)) throw new Error('Недопустимая ссылка одежды');
+    const parts = url.pathname.split('/').filter(Boolean);
+    if (parts[4] !== candidate.unique_id) throw new Error('ID в URL не совпадает с ID предмета одежды');
     const detailHtml = await fetchWikiPage(url.href);
     const detailText = normalizeForMatch(stripHtml(detailHtml));
-    if (!detailText.includes(normalizeForMatch(candidate.name)) || !detailText.includes(normalizeForMatch(candidate.unique_id))) {
-      throw new Error('Название или ID не подтвердились на странице предмета одежды');
+    if (!detailText.includes(normalizeForMatch(candidate.name))) {
+      throw new Error('Официальное название не подтвердилось на странице предмета одежды');
     }
     return true;
   }
