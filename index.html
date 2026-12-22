@@ -100,6 +100,8 @@ textarea:focus,input:focus,select:focus{border-color:#76b9eb;box-shadow:0 0 0 3p
 .catalog-item::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(120deg,transparent 24%,#8ccfff12 48%,transparent 70%);transform:translateX(-120%);transition:transform .65s ease}
 .catalog-item:hover{transform:translateY(-5px);border-color:#78b9ed;box-shadow:0 17px 38px #0007,0 0 28px #4c9ed022}
 .catalog-item:hover::after{transform:translateX(120%)}
+.catalog-item>.catalog-image-placeholder{display:flex;align-items:center;justify-content:center}
+.clothing-variants[hidden],.detail-variants-wrap [hidden]{display:none!important}
 .catalog-item:focus-visible{outline:2px solid #78b9ed;outline-offset:3px}
 .catalog-item>img,.catalog-item>.catalog-image-placeholder{display:block;width:100%;height:145px;min-height:145px;object-fit:contain;margin:0;padding:12px;background:radial-gradient(ellipse at 50% 56%,#304964,#0a111a 74%)}
 .catalog-item-title{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 12px 12px;min-height:52px}
@@ -532,7 +534,7 @@ async function openCatalogDetails(card){
  renderDetailFacts([['Состояние','Загрузка…']]);
  $('clothingDetail').classList.add('open');$('clothingDetail').setAttribute('aria-hidden','false');document.body.classList.add('modal-open');
  try{
-  const endpoint=type==='clothing'?'/api/clothing-variants?id='+encodeURIComponent(id)+'&category='+encodeURIComponent(card.dataset.clothingCategory||'top')+'&gender='+encodeURIComponent(card.dataset.clothingGender||'male'):'/api/vehicle-details?url='+encodeURIComponent(card.dataset.catalogUrl||item.url);
+  const endpoint=type==='clothing'?'/api/clothing-variants?id='+encodeURIComponent(id)+'&category='+encodeURIComponent(card.dataset.clothingCategory||'top')+'&gender='+encodeURIComponent(card.dataset.clothingGender||'male')+'/api/vehicle-details?url='+encodeURIComponent(card.dataset.catalogUrl||item.url)+'&v=2';
   const response=await fetch(endpoint);const data=await response.json();if(!response.ok)throw new Error(data.error||'Не удалось загрузить сведения');
   if(type==='vehicles'){
    renderDetailFacts([['Можно передать',data.transferable],['Можно продать',data.sellable],['Нитро',data.nitro==null?item.nitro:data.nitro],['Тип топлива',data.fuel],['Багажник',data.trunk],['Разгон 0–100 км/ч',data.acceleration]]);
