@@ -27,7 +27,7 @@ export default async function handler(req, res) {
   function safeCatalogGroups(groups, kind) {
     if (!Array.isArray(groups)) return [];
     return groups.slice(0, 5).map(group => {
-      const query = String(group?.query || '').replace(/[\\r\\n<>]/g, ' ').trim().slice(0, 100);
+      const query = String(group?.query || '').replace(/[\r\n<>]/g, ' ').trim().slice(0, 100);
       const candidates = Array.isArray(group?.candidates) ? group.candidates.slice(0, 8) : [];
       return {
         query,
@@ -36,11 +36,11 @@ export default async function handler(req, res) {
           try {
             const parsed = new URL(String(item?.url || ''));
             const pathOk = kind === 'vehicles'
-              ? /^\/en\/vehicles\\/(?:[a-z0-9_-]+\\/)?[a-z0-9_-]+(?:\\/\\d+)?\\/?$/i.test(parsed.pathname)
-              : /^\/en\/clothes\\/(?:male|female)\\/[a-z0-9_-]+\\/\\d+\\/?$/i.test(parsed.pathname);
+              ? /^\/en\/vehicles\/(?:[a-z0-9_-]+\/)?[a-z0-9_-]+(?:\/\d+)?\/?$/i.test(parsed.pathname)
+              : /^\/en\/clothes\/(?:male|female)\/[a-z0-9_-]+\/\d+\/?$/i.test(parsed.pathname);
             if (parsed.protocol === 'https:' && parsed.hostname === 'wiki.gta5majestic.com' && pathOk) url = parsed.href;
           } catch {}
-          const name = String(item?.name || '').replace(/[\\r\\n<>]/g, ' ').trim().slice(0, 120);
+          const name = String(item?.name || '').replace(/[\r\n<>]/g, ' ').trim().slice(0, 120);
           const unique_id = String(item?.unique_id || item?.item_id || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 40);
           if (!name || !url || !unique_id) return null;
           return { name, unique_id, category: String(item?.category || '').slice(0, 40), url };
@@ -520,7 +520,7 @@ ${catalogPrompt}`;
   async function verifyWikiClothingCandidate(candidate) {
     if (!candidate?.name || !candidate?.unique_id || !candidate?.url) throw new Error('Неполная карточка одежды');
     const url = new URL(candidate.url);
-    if (url.hostname !== 'wiki.gta5majestic.com' || !/^\/en\/clothes\\/(?:male|female)\\//i.test(url.pathname)) throw new Error('Недопустимая ссылка одежды');
+    if (url.hostname !== 'wiki.gta5majestic.com' || !/^\/en\/clothes\/(?:male|female)\//i.test(url.pathname)) throw new Error('Недопустимая ссылка одежды');
     const detailHtml = await fetchWikiPage(url.href);
     const detailText = normalizeForMatch(stripHtml(detailHtml));
     if (!detailText.includes(normalizeForMatch(candidate.name)) || !detailText.includes(normalizeForMatch(candidate.unique_id))) {
