@@ -11,6 +11,9 @@
     },
     "api/clothing-variants.js": {
       "maxDuration": 20
+    },
+    "api/vehicle-details.js": {
+      "maxDuration": 20
     }
   }
 }
