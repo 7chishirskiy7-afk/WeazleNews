@@ -473,7 +473,7 @@ ${catalogPrompt}`;
     const url = new URL(candidate.url);
     if (url.hostname !== 'wiki.gta5majestic.com' || !url.pathname.startsWith('/en/vehicles/')) throw new Error('Недопустимая ссылка транспорта');
     const parts = url.pathname.split('/').filter(Boolean);
-    const pathId = ['car','freight','motorcycle','bicycle','helicopter','plane','water','boat','cargo'].includes(parts[2]) ? parts[3] : parts[2];
+    const pathId = ['car','freight','motorcycle','bicycle','helicopter','plane','water','boat','cargo','undefined'].includes(parts[2]) ? parts[3] : parts[2];
     if (pathId !== candidate.unique_id) throw new Error('ID в URL не совпадает с ID кандидата');
     const detailHtml = await fetchWikiPage(url.href);
     const detailText = normalizeForMatch(stripHtml(detailHtml));
