@@ -96,6 +96,44 @@ textarea:focus,input:focus,select:focus{border-color:#76b9eb;box-shadow:0 0 0 3p
 @media(max-width:560px){.top-catalog-actions{width:100%}.top-catalog-actions button{flex:1;padding:10px 8px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
 
+.catalog-item{display:flex;flex-direction:column;align-items:stretch;gap:0;width:100%;padding:0;text-align:left;color:var(--text);appearance:none;background:linear-gradient(155deg,#17283a,#0b1420 70%,#1c1729);border:1px solid #344b62;border-radius:14px;overflow:hidden;min-height:205px;position:relative;box-shadow:0 10px 28px #0004;transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.catalog-item::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(120deg,transparent 24%,#8ccfff12 48%,transparent 70%);transform:translateX(-120%);transition:transform .65s ease}
+.catalog-item:hover{transform:translateY(-5px);border-color:#78b9ed;box-shadow:0 17px 38px #0007,0 0 28px #4c9ed022}
+.catalog-item:hover::after{transform:translateX(120%)}
+.catalog-item:focus-visible{outline:2px solid #78b9ed;outline-offset:3px}
+.catalog-item>img,.catalog-item>.catalog-image-placeholder{display:block;width:100%;height:145px;min-height:145px;object-fit:contain;margin:0;padding:12px;background:radial-gradient(ellipse at 50% 56%,#304964,#0a111a 74%)}
+.catalog-item-title{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 12px 12px;min-height:52px}
+.catalog-item-title strong{font-size:13px;line-height:1.35;color:#f1f6fc;font-weight:750}
+.catalog-item-title small{flex:none;color:#8ebce0;font-size:9px;opacity:.7;transition:opacity .2s,color .2s}
+.catalog-item-title small span{font-size:12px;margin-left:3px}
+.catalog-item:hover .catalog-item-title small{opacity:1;color:#b8e0ff}
+.catalog-detail-card{width:min(980px,100%);max-height:90vh;padding:20px;overflow:auto}
+.detail-heading h3{font-size:20px;margin:3px 0 2px;letter-spacing:-.02em}
+.detail-close{display:flex;align-items:center;gap:8px;flex:none}
+.detail-close span{opacity:.65}
+.detail-layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(250px,.9fr);gap:16px;margin-top:16px}
+.detail-preview{min-height:300px;position:relative;display:grid;place-items:center;overflow:hidden;border:1px solid #334b63;border-radius:15px;background:radial-gradient(ellipse at 50% 48%,#2e4966 0,transparent 63%),linear-gradient(145deg,#0c1724,#111222)}
+.detail-preview img{width:100%;height:100%;min-height:300px;max-height:440px;object-fit:contain;padding:12px;cursor:zoom-in;transition:transform .3s ease,filter .3s ease}
+.detail-preview img.zoomed{transform:scale(1.55);cursor:zoom-out}
+.detail-image-empty{color:#8297ab;font-size:12px}
+.preview-hint{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);border:1px solid #ffffff1c;border-radius:20px;background:#07101bbf;padding:5px 9px;color:#9aafc4;font-size:9px;white-space:nowrap;pointer-events:none}
+.detail-info{border:1px solid #30465d;border-radius:15px;background:linear-gradient(145deg,#132235,#0b1420);padding:14px}
+.detail-info-label{font-size:9px;font-weight:850;letter-spacing:.16em;color:#83b7df;margin:2px 0 10px}
+.detail-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.detail-fact{display:grid;gap:5px;padding:11px 10px;border:1px solid #33485d;border-radius:11px;background:linear-gradient(145deg,#ffffff0a,#ffffff03);min-width:0}
+.detail-fact span{font-size:10px;color:#91a9bd}
+.detail-fact strong{font-size:13px;color:#edf6ff;overflow-wrap:anywhere}
+.detail-variants-wrap{margin-top:17px}
+.clothing-variants{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:9px;margin-top:10px}
+.clothing-variant{display:block;width:100%;min-width:0;padding:8px;border:1px solid #34485c;border-radius:11px;background:linear-gradient(145deg,#17273a,#0d1621);text-align:center;color:#dce8f3;cursor:pointer;transition:transform .2s,border-color .2s,box-shadow .2s}
+.clothing-variant:hover,.clothing-variant.selected{transform:translateY(-2px);border-color:#78b9ed;box-shadow:0 0 0 1px #78b9ed24,0 9px 22px #0005}
+.clothing-variant img{display:block;width:100%;height:128px;object-fit:contain;background:radial-gradient(ellipse at 50% 50%,#2b425b,#0a1119 72%);border-radius:7px}
+.clothing-variant small{display:block;color:#c7d6e4;font-size:10px;margin-top:7px;line-height:1.35}
+.modal-open{overflow:hidden}
+.clothing-detail.open .catalog-detail-card{animation:catalogDetailIn .28s cubic-bezier(.2,.8,.2,1) both}
+@keyframes catalogDetailIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:760px){.detail-layout{grid-template-columns:1fr}.detail-preview{min-height:230px}.detail-preview img{min-height:230px;height:270px}.catalog-detail-card{padding:14px}.detail-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.catalog-item>img,.catalog-item>.catalog-image-placeholder{height:118px;min-height:118px}.catalog-item-title{align-items:flex-start;flex-direction:column;gap:4px}.detail-facts{grid-template-columns:1fr 1fr}.detail-fact{padding:9px}.detail-fact strong{font-size:12px}}
 </style>
 </head>
 <body>
@@ -186,7 +224,7 @@ textarea:focus,input:focus,select:focus{border-color:#76b9eb;box-shadow:0 0 0 3p
  </section>
  <div class="footer-note">WEAZEL NEWS · INTERNAL EDITORIAL TOOLS · Неизвестные названия предметов и транспорта проверяйте по каталогу Majestic Wiki.</div>
 </main></div>
-<div class="toast" id="toast">Готово</div><div class="clothing-detail" id="clothingDetail" aria-hidden="true"><div class="clothing-detail-backdrop" data-clothing-close></div><div class="clothing-detail-card"><div class="panel-head"><div><h3 id="clothingDetailTitle">Варианты одежды</h3><span class="hint" id="clothingDetailStatus">Загрузка цветов…</span></div><button type="button" data-clothing-close>Закрыть</button></div><div class="clothing-variants" id="clothingVariants"></div></div></div>
+<div class="toast" id="toast">Готово</div><div class="clothing-detail" id="clothingDetail" aria-hidden="true"><div class="clothing-detail-backdrop" data-clothing-close></div><section class="clothing-detail-card catalog-detail-card" role="dialog" aria-modal="true" aria-labelledby="clothingDetailTitle"><div class="panel-head"><div class="detail-heading"><div class="eyebrow">MAJESTIC WIKI / КАТАЛОГ</div><h3 id="clothingDetailTitle">Карточка предмета</h3><span class="hint" id="clothingDetailStatus">Загрузка данных…</span></div><button type="button" class="detail-close" data-clothing-close>Закрыть <span>✕</span></button></div><div class="detail-layout"><div class="detail-preview"><img id="catalogDetailImage" alt="" hidden><div class="detail-image-empty" id="catalogDetailImageEmpty">Изображение недоступно</div><span class="preview-hint">Нажми на изображение, чтобы увеличить</span></div><div class="detail-info"><div class="detail-info-label">ХАРАКТЕРИСТИКИ</div><div class="detail-facts" id="catalogDetailFacts"></div></div></div><div class="detail-variants-wrap"><div class="detail-info-label" id="detailVariantsHeading">ВАРИАНТЫ / ТЕКСТУРЫ</div><div class="clothing-variants" id="clothingVariants"></div></div></section></div>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -411,7 +449,7 @@ async function loadWikiCatalog(type,force=false){
  type=type==='clothing'?'clothing':'vehicles';
  if(!force&&wikiCatalogState[type])return wikiCatalogState[type];
  if(wikiCatalogRequests[type])return wikiCatalogRequests[type];
- const key='wn_wiki_catalog_v6_ru_'+type;
+ const key='wn_wiki_catalog_v7_clean_'+type;
  if(!force){
   try{
    const saved=JSON.parse(localStorage.getItem(key)||'null');
@@ -423,7 +461,7 @@ async function loadWikiCatalog(type,force=false){
  wikiCatalogRequests[type]=(async()=>{
   if(activeWikiCatalogType===type)$('wikiCatalogStatus').textContent='Загружаю полный каталог Majestic Wiki…';
   try{
-   const response=await fetch('/api/catalog?type='+encodeURIComponent(type)+'&version=5'+(force?'&refresh=1':''));
+   const response=await fetch('/api/catalog?type='+encodeURIComponent(type)+'&version=7'+(force?'&refresh=1':''));
    const data=await response.json();
    if(!response.ok)throw new Error(data.details||data.error||('HTTP '+response.status));
    if(!Array.isArray(data.items))throw new Error('Сервер вернул каталог без списка карточек.');
@@ -458,7 +496,7 @@ function renderWikiCatalog(){
  $('wikiCatalogGrid').innerHTML=shown.length?shown.map(item=>{
   const imageSource=type==='vehicles'?(item.image_url?'/api/vehicle-image?src='+encodeURIComponent(item.image_url):'/api/vehicle-image?id='+encodeURIComponent(item.unique_id)):item.image_url;
   const image=imageSource?'<img data-catalog-image="1" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="'+escapeHtml(imageSource)+'" alt="'+escapeHtml(item.name)+'">':'<div class="catalog-image-placeholder">WN</div>';
-  return '<article class="catalog-item" data-catalog-item="1" data-catalog-type="'+type+'" data-catalog-id="'+escapeHtml(item.item_id||item.unique_id)+'" data-catalog-url="'+escapeHtml(item.url)+'" '+(type==='clothing'?'data-clothing-category="'+escapeHtml(item.category)+'" data-clothing-gender="'+escapeHtml(item.gender||'male')+'"':'')+'><div class="catalog-item-title"><strong>'+escapeHtml(item.name)+'</strong></div>'+image+'</article>'; }).join(''):'<div class="empty-note">Совпадений не найдено.</div>';
+  return '<button type="button" class="catalog-item" data-catalog-item="1" data-catalog-type="'+type+'" data-catalog-id="'+escapeHtml(item.item_id||item.unique_id)+'" data-catalog-url="'+escapeHtml(item.url)+'" '+(type==='clothing'?'data-clothing-category="'+escapeHtml(item.category)+'" data-clothing-gender="'+escapeHtml(item.gender||'male')+'"':'')+'>'+image+'<span class="catalog-item-title"><strong>'+escapeHtml(item.name)+'</strong><small>Открыть карточку <span>↗</span></small></span></button>'; }).join(''):'<div class="empty-note">Совпадений не найдено.</div>';
  $('wikiCatalogGrid').querySelectorAll('img[data-catalog-image]').forEach(img=>img.addEventListener('error',()=>{
   const placeholder=document.createElement('div');
   placeholder.className='catalog-image-placeholder';
@@ -469,29 +507,57 @@ function renderWikiCatalog(){
  $('wikiCatalogGrid').querySelectorAll('[data-catalog-item]').forEach(card=>card.addEventListener('click',()=>openCatalogDetails(card)));
 }
 async function openWikiCatalog(type){setWikiCatalogType(type);showPage('wikiCatalog');try{await loadWikiCatalog(activeWikiCatalogType)}catch{}}
+function detailDisplay(value){
+ if(value===true)return 'Да';if(value===false)return 'Нет';
+ return value==null||value===''?'Не указано в Wiki':String(value);
+}
+function renderDetailFacts(rows){
+ $('catalogDetailFacts').innerHTML=rows.map(([label,value])=>'<div class="detail-fact"><span>'+escapeHtml(label)+'</span><strong>'+escapeHtml(detailDisplay(value))+'</strong></div>').join('');
+}
+function setDetailPreview(src,alt=''){
+ const img=$('catalogDetailImage'),empty=$('catalogDetailImageEmpty');
+ img.classList.remove('zoomed');img.alt=alt||'';
+ if(src){img.src=src;img.hidden=false;empty.hidden=true;}else{img.removeAttribute('src');img.hidden=true;empty.hidden=false;}
+}
 async function openCatalogDetails(card){
  const type=card.dataset.catalogType,id=card.dataset.catalogId;
- const item=wikiCatalogState[type]?.items?.find(x=>String(type==='clothing'?(x.item_id||x.unique_id):x.unique_id)===String(id));if(!item)return;
- $('clothingDetailTitle').textContent=item.name;$('clothingDetailStatus').textContent='Проверяю сведения в Majestic Wiki…';$('clothingVariants').innerHTML='';$('clothingDetail').classList.add('open');$('clothingDetail').setAttribute('aria-hidden','false');
+ const item=wikiCatalogState[type]?.items?.find(x=>String(type==='clothing'?(x.item_id||x.unique_id):x.unique_id)===String(id));
+ if(!item)return;
+ $('clothingDetailTitle').textContent=item.name;
+ $('clothingDetailStatus').textContent='Загружаю сведения из Majestic Wiki…';
+ $('clothingVariants').innerHTML='';$('clothingVariants').hidden=true;
+ $('detailVariantsHeading').hidden=true;
+ const preview=type==='vehicles'?(item.image_url?'/api/vehicle-image?src='+encodeURIComponent(item.image_url):'/api/vehicle-image?id='+encodeURIComponent(item.unique_id)):item.image_url;
+ setDetailPreview(preview,item.name);
+ renderDetailFacts([['Состояние','Загрузка…']]);
+ $('clothingDetail').classList.add('open');$('clothingDetail').setAttribute('aria-hidden','false');document.body.classList.add('modal-open');
  try{
   const endpoint=type==='clothing'?'/api/clothing-variants?id='+encodeURIComponent(id)+'&category='+encodeURIComponent(card.dataset.clothingCategory||'top')+'&gender='+encodeURIComponent(card.dataset.clothingGender||'male'):'/api/vehicle-details?url='+encodeURIComponent(card.dataset.catalogUrl||item.url);
-  const response=await fetch(endpoint),data=await response.json();if(!response.ok)throw new Error(data.error||'Не удалось загрузить сведения из Wiki');
-  $('clothingDetailStatus').textContent='Информация из Majestic Wiki';
-  $('clothingVariants').innerHTML='<div class="clothing-flags"><span>Можно передать: <b>'+(data.transferable===null?'Нет данных':data.transferable?'Да':'Нет')+'</b></span><span>Можно продать: <b>'+(data.sellable===null?'Нет данных':data.sellable?'Да':'Нет')+'</b></span></div>'+(type==='clothing'&&Array.isArray(data.variants)?data.variants.map(v=>'<div class="clothing-variant"><img loading="lazy" src="'+escapeHtml(v.image_url)+'" alt="'+escapeHtml(v.name)+'"><small>'+escapeHtml(v.name_ru||v.name)+'</small></div>').join(''):'');
- }catch(error){$('clothingDetailStatus').textContent=error.message;}
+  const response=await fetch(endpoint);const data=await response.json();if(!response.ok)throw new Error(data.error||'Не удалось загрузить сведения');
+  if(type==='vehicles'){
+   renderDetailFacts([['Можно передать',data.transferable],['Можно продать',data.sellable],['Нитро',data.nitro==null?item.nitro:data.nitro],['Тип топлива',data.fuel],['Багажник',data.trunk],['Разгон 0–100 км/ч',data.acceleration]]);
+   $('clothingDetailStatus').textContent='Характеристики транспорта';
+  }else{
+   renderDetailFacts([['Можно передать',data.transferable],['Можно купить',data.buyable],['Можно продать',data.sellable]]);
+   const variants=Array.isArray(data.variants)?data.variants:[];
+   $('clothingVariants').hidden=false;$('detailVariantsHeading').hidden=false;
+   $('clothingVariants').innerHTML=variants.length?variants.map((v,index)=>'<button type="button" class="clothing-variant" data-variant-image="'+escapeHtml(v.image_url)+'" data-variant-name="'+escapeHtml(v.name_ru||v.name||('Вариант '+(index+1)))+'"><img loading="lazy" src="'+escapeHtml(v.image_url)+'" alt="'+escapeHtml(v.name_ru||v.name||'Вариант')+'"><small>'+escapeHtml(v.name_ru||v.name||('Вариант '+(index+1)))+'</small></button>').join(''):'<div class="empty-note">Варианты текстур в Wiki не найдены.</div>';
+   $('clothingDetailStatus').textContent=variants.length?'Найдено вариантов: '+variants.length+' · нажми на вариант, чтобы выбрать':'Карточка одежды';
+  }
+ }catch(error){$('clothingDetailStatus').textContent=error.message;renderDetailFacts([['Информация','Не удалось загрузить']]);}
 }
-async function openClothingVariants(itemId,category='top',gender='male'){
- const item=wikiCatalogState.clothing?.items?.find(x=>String(x.item_id||x.unique_id)===String(itemId));if(!item)return;
- $('clothingDetailTitle').textContent=item.name;$('clothingDetailStatus').textContent='Загружаю доступные цвета из Majestic Wiki…';$('clothingVariants').innerHTML='';$('clothingDetail').classList.add('open');$('clothingDetail').setAttribute('aria-hidden','false');
- try{
-  const response=await fetch('/api/clothing-variants?id='+encodeURIComponent(item.item_id||item.unique_id)+'&category='+encodeURIComponent(category)+'&gender='+encodeURIComponent(gender||'male'));
-  const data=await response.json();if(!response.ok)throw new Error(data.error||'Не удалось загрузить варианты');
-  const variants=Array.isArray(data.variants)?data.variants:[];
-  $('clothingDetailStatus').textContent=variants.length+' вариантов цвета';
-  $('clothingVariants').innerHTML='<div class="clothing-flags"><span>Можно передать: <b>'+(data.transferable===null?'Нет данных':data.transferable?'Да':'Нет')+'</b></span><span>Можно продать: <b>'+(data.sellable===null?'Нет данных':data.sellable?'Да':'Нет')+'</b></span></div>'+(variants.length?variants.map(v=>'<div class="clothing-variant"><img loading="lazy" src="'+escapeHtml(v.image_url)+'" alt="'+escapeHtml(v.name)+'"><small>'+escapeHtml(v.name_ru||v.name)+'</small></div>').join(''):'<div class="empty-note">Отдельные изображения вариантов не найдены на странице Wiki.</div>');
- }catch(error){$('clothingDetailStatus').textContent=error.message;}
+function closeCatalogDetails(){
+ $('clothingDetail').classList.remove('open');$('clothingDetail').setAttribute('aria-hidden','true');document.body.classList.remove('modal-open');$('catalogDetailImage').classList.remove('zoomed');
 }
-document.querySelectorAll('[data-clothing-close]').forEach(el=>el.addEventListener('click',()=>{$('clothingDetail').classList.remove('open');$('clothingDetail').setAttribute('aria-hidden','true')}));
+document.querySelectorAll('[data-clothing-close]').forEach(el=>el.addEventListener('click',closeCatalogDetails));
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('clothingDetail').classList.contains('open'))closeCatalogDetails();});
+$('catalogDetailImage').addEventListener('click',()=>{$('catalogDetailImage').classList.toggle('zoomed');});
+$('clothingVariants').addEventListener('click',event=>{
+ const button=event.target.closest('[data-variant-image]');if(!button)return;
+ setDetailPreview(button.dataset.variantImage,button.dataset.variantName);
+ $('clothingVariants').querySelectorAll('.clothing-variant').forEach(item=>item.classList.toggle('selected',item===button));
+ $('clothingDetailStatus').textContent='Выбран вариант: '+button.dataset.variantName;
+});
 function extractCatalogPhrases(source){
  const output=[],pattern=/(?:^|[^\p{L}\p{N}_])(?:куплю|покупаю|продам|продаю|обменяю|арендую|(?:сдам|сдаю|возьму)\\s+в\\s+аренду)\s+([^.!?;\n]+)/giu;
  const stop=new Set(['бюджет','почта','цена','торг','срочно','недорого','дорого','куплю','продам','телефон','номер']);
