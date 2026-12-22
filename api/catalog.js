@@ -11,11 +11,11 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'type must be vehicles or clothing' });
   }
 
-  res.setHeader('Cache-Control', 'public, s-maxage=21600, stale-while-revalidate=86400');
   res.setHeader('Vary', 'Accept-Encoding');
 
   try {
     const catalog = await getMajesticCatalog(type, { force: req.query?.refresh === '1' });
+    res.setHeader('Cache-Control', catalog.partial ? 'no-store' : 'public, s-maxage=21600, stale-while-revalidate=86400');
     return res.status(200).json(catalog);
   } catch (error) {
     console.error('Majestic Wiki catalog error:', error);
