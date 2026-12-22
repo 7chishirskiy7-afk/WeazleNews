@@ -332,15 +332,18 @@ function scoreCatalogItem(query,item){
  const searchTokens=catalogNormalize([item.name,item.real_name,item.unique_id].join(' ')).split(/\s+/);
  const scoreFor=variant=>{
   const qTokens=variant.split(/\s+/),targetTokens=searchTokens;
-  const average=qTokens.reduce((sum,token)=>{
+  const tokenScores=qTokens.map(token=>{
    let best=0;
    for(const candidate of targetTokens){
     const similarity=catalogSimilarity(token,candidate);
     const contains=token.length>=2&&(candidate.startsWith(token)||candidate.includes(token))?Math.min(token.length,candidate.length)/Math.max(token.length,candidate.length):0;
     best=Math.max(best,similarity,contains);
    }
-   return sum+best;
-  },0)/qTokens.length;
+   return best;
+  });
+  // For a multi-word query, every part must have a plausible match.
+  if(qTokens.length>1&&tokenScores.some(score=>score<0.48))return 0;
+  const average=tokenScores.reduce((sum,score)=>sum+score,0)/qTokens.length;
   const extraNameTokens=Math.max(0,nameTokens.length-qTokens.length);
   const extraNumeric=nameTokens.filter(token=>/\d/.test(token)&&!qTokens.includes(token)).length;
   return Math.max(0,average-extraNameTokens*.035-extraNumeric*.055);
