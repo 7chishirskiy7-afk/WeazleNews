@@ -15,7 +15,7 @@ export default async function handler(req, res) {
         parsed.protocol !== 'https:' ||
         parsed.hostname !== 'cdn.majestic-files.net' ||
         !parsed.pathname.startsWith('/public/master/static/img/vehicles/') ||
-        !/\\.(?:png|webp|jpe?g)$/i.test(parsed.pathname) ||
+        !/\.(?:png|webp|jpe?g)$/i.test(parsed.pathname) ||
         parsed.username || parsed.password
       ) {
         return res.status(400).end('Invalid official vehicle image URL');
