@@ -374,7 +374,7 @@ function rankCatalogItems(items,query,limit=8){
  return pool.map(item=>({...item,match_score:scoreCatalogItem(query,item)})).filter(item=>item.match_score>=0.42).sort((a,b)=>b.match_score-a.match_score).slice(0,limit);
 }
 function catalogCategoryLabel(value){
- const labels={"car":"Легковые","freight":"Грузовые","motorcycle":"Мототехника","bicycle":"Велосипеды","helicopter":"Вертолёты","plane":"Самолёты","water":"Водный транспорт","boat":"Водный транспорт","cargo":"Грузовые","top":"Верх","bottom":"Низ","undershirt":"Майки","shoes":"Обувь","watches":"Часы","mask":"Маски","patches":"Нашивки","accessories":"Аксессуары","head":"Головные уборы","bag":"Рюкзаки","glasses":"Очки","ears":"Уши","gloves":"Перчатки","legs":"Низ"};
+ const labels={car:'Легковые',freight:'Грузовые',motorcycle:'Мототехника',bicycle:'Велосипеды',helicopter:'Вертолёты',plane:'Самолёты',water:'Водный транспорт',boat:'Водный транспорт',cargo:'Грузовые',top:'Верх',bottom:'Низ',undershirt:'Майки',shoes:'Обувь',watches:'Часы',mask:'Маски',patches:'Нашивки',accessories:'Аксессуары',head:'Головные уборы',bag:'Рюкзаки',glasses:'Очки',ears:'Уши',gloves:'Перчатки',legs:'Низ'};
  return labels[value]||value||'Другое';
 }
 function setWikiCatalogType(type){
