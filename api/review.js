@@ -362,47 +362,30 @@ ${catalogPrompt}`;
   // Работает независимо от ответа ИИ.
   function fallbackVehicleMentions(sourceText) {
     const found = [];
-
     const pattern =
-      /(?:^|[^\p{L}\p{N}_])(?:куплю|покупаю|продам|продаю|обменяю|арендую|сдам)\s+([a-zа-яё0-9][a-zа-яё0-9-]*(?:\s+[a-zа-яё0-9][a-zа-яё0-9-]*){0,2})/giu;
+      /(?:^|[^\p{L}\p{N}_])(?:куплю|покупаю|продам|продаю|обменяю|арендую|сдам)\s+([a-zа-яё0-9][a-zа-яё0-9-]*(?:\s+[a-zа-яё0-9][a-zа-яё0-9-]*){0,5})/giu;
 
     const stopWords = new Set([
-      'бюджет',
-      'почта',
-      'цена',
-      'торг',
-      'срочно',
-      'недорого',
-      'дорого',
-      'куплю',
-      'продам'
+      'бюджет','почта','цена','торг','срочно','недорого','дорого',
+      'телефон','номер','куплю','продам'
+    ]);
+    const genericPrefixes = new Set([
+      'автомобиль','автомобиля','машина','машину','машины','авто',
+      'транспорт','марки','модель','vehicle','car'
     ]);
 
     let match;
-
     while ((match = pattern.exec(sourceText)) !== null) {
       const words = match[1].trim().split(/\s+/);
-
-      while (
-        words.length &&
-        stopWords.has(words[words.length - 1].toLowerCase())
-      ) {
-        words.pop();
-      }
-
+      while (words.length && stopWords.has(words[words.length - 1].toLowerCase())) words.pop();
+      while (words.length && genericPrefixes.has(words[0].toLowerCase())) words.shift();
       const phrase = words.join(' ').trim();
 
-      // Не считаем обычные русские слова названием автомобиля.
-      if (
-        phrase.length >= 2 &&
-        (/[a-z]/i.test(phrase) || /\d/.test(phrase))
-      ) {
-        found.push(phrase);
-      }
+      if (phrase.length >= 2 && (/[a-z]/i.test(phrase) || /\d/.test(phrase))) found.push(phrase);
     }
-
     return [...new Set(found)];
   }
+
 
   // Читаем официальный каталог. Диагностика содержит HTTP-код, конечный URL и размер ответа.
   async function fetchWikiPage(url) {
