@@ -43,7 +43,8 @@ export default async function handler(req, res) {
           const name = String(item?.name || '').replace(/[\r\n<>]/g, ' ').trim().slice(0, 120);
           const unique_id = String(item?.unique_id || item?.item_id || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 40);
           if (!name || !url || !unique_id) return null;
-          return { name, unique_id, category: String(item?.category || '').slice(0, 40), url };
+          const score = Number(item?.score);
+          return { name, unique_id, category: String(item?.category || '').slice(0, 40), url, score: Number.isFinite(score) ? Math.max(0, Math.min(1, score)) : null };
         }).filter(Boolean)
       };
     }).filter(group => group.query && group.candidates.length);
