@@ -4,7 +4,7 @@
       "maxDuration": 30
     },
     "api/catalog.js": {
-      "maxDuration": 30
+      "maxDuration": 60
     },
     "api/vehicle-image.js": {
       "maxDuration": 30
