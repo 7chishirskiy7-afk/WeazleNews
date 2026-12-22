@@ -36,8 +36,8 @@ export default async function handler(req, res) {
           try {
             const parsed = new URL(String(item?.url || ''));
             const pathOk = kind === 'vehicles'
-              ? /^\\/en\\/vehicles\\/(?:[a-z0-9_-]+\\/)?[a-z0-9_-]+(?:\\/\\d+)?\\/?$/i.test(parsed.pathname)
-              : /^\\/en\\/clothes\\/(?:male|female)\\/[a-z0-9_-]+\\/\\d+\\/?$/i.test(parsed.pathname);
+              ? /^\/en\/vehicles\\/(?:[a-z0-9_-]+\\/)?[a-z0-9_-]+(?:\\/\\d+)?\\/?$/i.test(parsed.pathname)
+              : /^\/en\/clothes\\/(?:male|female)\\/[a-z0-9_-]+\\/\\d+\\/?$/i.test(parsed.pathname);
             if (parsed.protocol === 'https:' && parsed.hostname === 'wiki.gta5majestic.com' && pathOk) url = parsed.href;
           } catch {}
           const name = String(item?.name || '').replace(/[\\r\\n<>]/g, ' ').trim().slice(0, 120);
@@ -450,68 +450,6 @@ ${catalogPrompt}`;
   }
 
   // Получение карточек автомобилей из каталога.
-  function parseWikiCards(html) {
-    const cards = [];
-    const seen = new Set();
-
-    const anchorRegex = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
-    let match;
-
-    while ((match = anchorRegex.exec(html)) !== null) {
-      const attributes = match[1] || '';
-      const inner = match[2] || '';
-
-      const hrefMatch = attributes.match(/\bhref\s*=\s*["']([^"']+)["']/i);
-      if (!hrefMatch) continue;
-
-      let url;
-
-      try {
-        url = new URL(decodeHtml(hrefMatch[1]), 'https://wiki.majestic-rp.ru');
-      } catch {
-        continue;
-      }
-
-      if (
-        url.hostname !== 'wiki.majestic-rp.ru' ||
-        !/^\/ru\/vehicles\/car\/[a-z0-9_-]+(?:\/\d+)?\/?$/i.test(url.pathname)
-      ) {
-        continue;
-      }
-
-      const pathParts = url.pathname.split('/').filter(Boolean);
-      const slug = pathParts[3];
-
-      const titleMatch = attributes.match(/\btitle\s*=\s*["']([^"']+)["']/i);
-      const ariaMatch = attributes.match(/\baria-label\s*=\s*["']([^"']+)["']/i);
-
-      let name =
-        (titleMatch && stripHtml(titleMatch[1])) ||
-        (ariaMatch && stripHtml(ariaMatch[1])) ||
-        stripHtml(inner);
-
-      name = name
-        .replace(/^Image:\s*/i, '')
-        .split(/Гос\.?\s*стоимость|Государственная стоимость|\$/i)[0]
-        .trim();
-
-      if (!name || name.length > 100) continue;
-
-      const key = `${slug}|${name.toLowerCase()}`;
-
-      if (seen.has(key)) continue;
-      seen.add(key);
-
-      cards.push({
-        name,
-        slug,
-        url: `https://wiki.gta5majestic.com/en/vehiclescar/${slug}`
-      });
-    }
-
-    return cards;
-  }
-
   function scoreVehicle(mention, card) {
     const input = normalizeForMatch(mention);
     const name = normalizeForMatch(card.name);
@@ -582,7 +520,7 @@ ${catalogPrompt}`;
   async function verifyWikiClothingCandidate(candidate) {
     if (!candidate?.name || !candidate?.unique_id || !candidate?.url) throw new Error('Неполная карточка одежды');
     const url = new URL(candidate.url);
-    if (url.hostname !== 'wiki.gta5majestic.com' || !/^\\/en\\/clothes\\/(?:male|female)\\//i.test(url.pathname)) throw new Error('Недопустимая ссылка одежды');
+    if (url.hostname !== 'wiki.gta5majestic.com' || !/^\/en\/clothes\\/(?:male|female)\\//i.test(url.pathname)) throw new Error('Недопустимая ссылка одежды');
     const detailHtml = await fetchWikiPage(url.href);
     const detailText = normalizeForMatch(stripHtml(detailHtml));
     if (!detailText.includes(normalizeForMatch(candidate.name)) || !detailText.includes(normalizeForMatch(candidate.unique_id))) {
