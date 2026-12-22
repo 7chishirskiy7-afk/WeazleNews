@@ -436,7 +436,7 @@ function renderWikiCatalog(){
   const imageSource=type==='vehicles'?(item.image_url?'/api/vehicle-image?src='+encodeURIComponent(item.image_url):'/api/vehicle-image?id='+encodeURIComponent(item.unique_id)):item.image_url;
   const image=imageSource?'<img data-catalog-image="1" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="'+escapeHtml(imageSource)+'" alt="'+escapeHtml(item.name)+'">':'<div class="catalog-image-placeholder">WN</div>';
   const realName=item.real_name?'<small class="real-name">Реальный аналог: '+escapeHtml(item.real_name)+'</small>':'<small class="real-name">Реальный аналог не указан в каталоге</small>';
-  return '<article class="catalog-item" '+(type==='clothing'?'data-clothing-item="'+escapeHtml(item.item_id||item.unique_id)+'"':'')+'><div class="catalog-item-title"><strong>'+escapeHtml(item.name)+'</strong></div>'+image+'<div class="catalog-item-body">'+realName+'<small>ID: '+escapeHtml(item.unique_id)+'</small><small>'+escapeHtml(catalogCategoryLabel(item.category))+'</small><a href="'+escapeHtml(item.url)+'" target="_blank" rel="noopener noreferrer">Открыть в Wiki ↗</a></div></article>';
+  return '<article class="catalog-item" '+(type==='clothing'?'data-clothing-item="'+escapeHtml(item.item_id||item.unique_id)+'" data-clothing-category="'+escapeHtml(item.category)+'" data-clothing-gender="'+escapeHtml(item.gender||'male')+'"':'')+'><div class="catalog-item-title"><strong>'+escapeHtml(item.name)+'</strong></div>'+image+'<div class="catalog-item-body">'+realName+'<small>ID: '+escapeHtml(item.unique_id)+'</small><small>'+escapeHtml(catalogCategoryLabel(item.category))+'</small><a href="'+escapeHtml(item.url)+'" target="_blank" rel="noopener noreferrer">Открыть в Wiki ↗</a></div></article>';
  }).join(''):'<div class="empty-note">Совпадений не найдено.</div>';
  $('wikiCatalogGrid').querySelectorAll('img[data-catalog-image]').forEach(img=>img.addEventListener('error',()=>{
   const placeholder=document.createElement('div');
@@ -445,14 +445,14 @@ function renderWikiCatalog(){
   img.replaceWith(placeholder);
  }));
  if(ranked.length>shown.length)$('wikiCatalogStatus').textContent+=' · показано '+shown.length+' из '+ranked.length+' результатов';
- if(type==='clothing')$('wikiCatalogGrid').querySelectorAll('[data-clothing-item]').forEach(card=>card.addEventListener('click',()=>openClothingVariants(card.dataset.clothingItem,card.dataset.clothingCategory)));
+ if(type==='clothing')$('wikiCatalogGrid').querySelectorAll('[data-clothing-item]').forEach(card=>card.addEventListener('click',()=>openClothingVariants(card.dataset.clothingItem,card.dataset.clothingCategory,card.dataset.clothingGender)));
 }
 async function openWikiCatalog(type){setWikiCatalogType(type);showPage('wikiCatalog');try{await loadWikiCatalog(activeWikiCatalogType)}catch{}}
-async function openClothingVariants(itemId,category='top'){
+async function openClothingVariants(itemId,category='top',gender='male'){
  const item=wikiCatalogState.clothing?.items?.find(x=>String(x.item_id||x.unique_id)===String(itemId));if(!item)return;
  $('clothingDetailTitle').textContent=item.name;$('clothingDetailStatus').textContent='Загружаю доступные цвета из Majestic Wiki…';$('clothingVariants').innerHTML='';$('clothingDetail').classList.add('open');$('clothingDetail').setAttribute('aria-hidden','false');
  try{
-  const response=await fetch('/api/clothing-variants?id='+encodeURIComponent(item.item_id||item.unique_id)+'&category='+encodeURIComponent(category)+'&gender='+encodeURIComponent(item.gender||'male'));
+  const response=await fetch('/api/clothing-variants?id='+encodeURIComponent(item.item_id||item.unique_id)+'&category='+encodeURIComponent(category)+'&gender='+encodeURIComponent(gender||'male'));
   const data=await response.json();if(!response.ok)throw new Error(data.error||'Не удалось загрузить варианты');
   const variants=Array.isArray(data.variants)?data.variants:[];
   $('clothingDetailStatus').textContent=variants.length+' вариантов цвета';
