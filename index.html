@@ -60,6 +60,7 @@ textarea,input,select{background:#0a1119;border-color:#2b3c4d}textarea:focus,inp
 @media(max-width:900px){.nav-dropdown>.nav-submenu{top:calc(100% + 5px);left:0}}
 @media(max-width:600px){.catalog-filters{grid-template-columns:1fr}.catalog-toolbar{align-items:flex-start;flex-direction:column}.catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+.clothing-detail{position:fixed;inset:0;z-index:120;display:none;align-items:center;justify-content:center;padding:18px}.clothing-detail.open{display:flex}.clothing-detail-backdrop{position:absolute;inset:0;background:#02060bdc;backdrop-filter:blur(8px)}.clothing-detail-card{position:relative;width:min(850px,100%);max-height:88vh;overflow:auto;border:1px solid #405a73;border-radius:18px;padding:18px;background:linear-gradient(145deg,#17283a,#0b121c 75%,#211a2a);box-shadow:0 25px 80px #000b}.clothing-variants{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:10px;margin-top:15px}.clothing-variant{padding:8px;border:1px solid #34485c;border-radius:10px;background:#ffffff08;text-align:center}.clothing-variant img{width:100%;height:130px;object-fit:contain;background:#0a1119;border-radius:7px}.clothing-variant small{display:block;color:#c7d6e4;font-size:10px;margin-top:6px}.catalog-item[data-clothing-item]{cursor:pointer}.catalog-item[data-clothing-item]:hover{border-color:#83a9cc}@media(max-width:560px){.clothing-detail{padding:8px}.clothing-detail-card{padding:12px}.clothing-variants{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -162,7 +163,7 @@ textarea,input,select{background:#0a1119;border-color:#2b3c4d}textarea:focus,inp
  </section>
  <div class="footer-note">WEAZEL NEWS · INTERNAL EDITORIAL TOOLS · Неизвестные названия предметов и транспорта проверяйте по каталогу Majestic Wiki.</div>
 </main></div>
-<div class="toast" id="toast">Готово</div>
+<div class="toast" id="toast">Готово</div><div class="clothing-detail" id="clothingDetail" aria-hidden="true"><div class="clothing-detail-backdrop" data-clothing-close></div><div class="clothing-detail-card"><div class="panel-head"><div><h3 id="clothingDetailTitle">Варианты одежды</h3><span class="hint" id="clothingDetailStatus">Загрузка цветов…</span></div><button type="button" data-clothing-close>Закрыть</button></div><div class="clothing-variants" id="clothingVariants"></div></div></div>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -355,7 +356,23 @@ function scoreCatalogItem(query,item){
  const colorMismatch=queryColors.length&&itemColors.length&&!queryColors.some(color=>itemColors.includes(color));
  return Math.max(0,baseScore-(colorMismatch ? 0.20 : 0));
 }
-function rankCatalogItems(items,query,limit=8){return (Array.isArray(items)?items:[]).map(item=>({...item,match_score:scoreCatalogItem(query,item)})).filter(item=>item.match_score>=0.24).sort((a,b)=>b.match_score-a.match_score).slice(0,limit)}
+function rankCatalogItems(items,query,limit=8){
+ const raw=catalogNormalize(query),tokens=raw.split(/\s+/).filter(Boolean);
+ const aliases={'bugati':'bugatti','bugatti':'bugatti','бугати':'bugatti','бугатти':'bugatti','порше':'porsche','porsche':'porsche','mc':'mclaren','mclaren':'mclaren','макларен':'mclaren','bmw':'bmw','бмв':'bmw','mercedes':'mercedes','мерседес':'mercedes','lamborghini':'lamborghini','ламборгини':'lamborghini','ferrari':'ferrari','феррари':'ferrari'};
+ const joined=tokens.map(t=>aliases[t]||t).join('');
+ const make=Object.values(aliases).find(v=>joined===v||v.startsWith(joined)&&joined.length>=2);
+ let pool=Array.isArray(items)?items:[];
+ if(make&&make.length>=3){
+  const restricted=pool.filter(item=>catalogNormalize([item.real_name,item.name,item.unique_id].join(' ')).includes(make));
+  if(restricted.length)pool=restricted;
+ }
+ if(tokens.length===1&&tokens[0].length<=3){
+  const t=tokens[0];
+  const exact=pool.filter(item=>[item.name,item.real_name,item.unique_id].some(v=>catalogNormalize(v).split(' ').some(part=>part.startsWith(t))));
+  if(exact.length)pool=exact;
+ }
+ return pool.map(item=>({...item,match_score:scoreCatalogItem(query,item)})).filter(item=>item.match_score>=0.42).sort((a,b)=>b.match_score-a.match_score).slice(0,limit);
+}
 function catalogCategoryLabel(value){
  const labels={car:'Легковые',freight:'Грузовые',motorcycle:'Мотоциклы',bicycle:'Велосипеды',helicopter:'Вертолёты',plane:'Самолёты',water:'Водный транспорт',boat:'Лодки',top:'Верх',bag:'Сумки и рюкзаки',accessories:'Аксессуары',shoes:'Обувь',legs:'Низ',mask:'Маски'};
  return labels[value]||value||'Другое';
@@ -375,7 +392,7 @@ async function loadWikiCatalog(type,force=false){
  if(!force){
   try{
    const saved=JSON.parse(localStorage.getItem(key)||'null');
-   if(saved?.data?.items?.length&&Date.now()-saved.cachedAt<6*60*60*1000){
+   if(saved?.data?.items?.length&&!saved.data.partial&&Date.now()-saved.cachedAt<6*60*60*1000){
     wikiCatalogState[type]=saved.data;if(activeWikiCatalogType===type)renderWikiCatalog();return saved.data;
    }
   }catch{}
@@ -410,7 +427,7 @@ function renderWikiCatalog(){
  select.innerHTML='<option value="">Все категории</option>'+categories.map(value=>'<option value="'+escapeHtml(value)+'">'+escapeHtml(catalogCategoryLabel(value))+'</option>').join('');
  select.value=categories.includes(previous)?previous:'';
  const filtered=data.items.filter(item=>!select.value||item.category===select.value);
- const ranked=query?filtered.map(item=>({...item,match_score:scoreCatalogItem(query,item)})).filter(item=>item.match_score>=0.22).sort((a,b)=>b.match_score-a.match_score):filtered;
+ const ranked=query?filtered.map(item=>({...item,match_score:scoreCatalogItem(query,item)})).filter(item=>item.match_score>=0.42).sort((a,b)=>b.match_score-a.match_score):filtered;
  const shown=ranked.slice(0,wikiCatalogVisibleCount);
  $('wikiCatalogMore').hidden=ranked.length<=wikiCatalogVisibleCount;
  $('wikiCatalogMeta').textContent=(data.loaded||data.items.length)+' из '+(data.total||data.items.length)+(data.partial?' · загружено частично':'');
@@ -419,7 +436,7 @@ function renderWikiCatalog(){
   const imageSource=type==='vehicles'?(item.image_url?'/api/vehicle-image?src='+encodeURIComponent(item.image_url):'/api/vehicle-image?id='+encodeURIComponent(item.unique_id)):item.image_url;
   const image=imageSource?'<img data-catalog-image="1" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="'+escapeHtml(imageSource)+'" alt="'+escapeHtml(item.name)+'">':'<div class="catalog-image-placeholder">WN</div>';
   const realName=item.real_name?'<small class="real-name">Реальный аналог: '+escapeHtml(item.real_name)+'</small>':'<small class="real-name">Реальный аналог не указан в каталоге</small>';
-  return '<article class="catalog-item"><div class="catalog-item-title"><strong>'+escapeHtml(item.name)+'</strong></div>'+image+'<div class="catalog-item-body">'+realName+'<small>ID: '+escapeHtml(item.unique_id)+'</small><small>'+escapeHtml(catalogCategoryLabel(item.category))+'</small><a href="'+escapeHtml(item.url)+'" target="_blank" rel="noopener noreferrer">Открыть в Wiki ↗</a></div></article>';
+  return '<article class="catalog-item" '+(type==='clothing'?'data-clothing-item="'+escapeHtml(item.item_id||item.unique_id)+'"':'')+'><div class="catalog-item-title"><strong>'+escapeHtml(item.name)+'</strong></div>'+image+'<div class="catalog-item-body">'+realName+'<small>ID: '+escapeHtml(item.unique_id)+'</small><small>'+escapeHtml(catalogCategoryLabel(item.category))+'</small><a href="'+escapeHtml(item.url)+'" target="_blank" rel="noopener noreferrer">Открыть в Wiki ↗</a></div></article>';
  }).join(''):'<div class="empty-note">Совпадений не найдено.</div>';
  $('wikiCatalogGrid').querySelectorAll('img[data-catalog-image]').forEach(img=>img.addEventListener('error',()=>{
   const placeholder=document.createElement('div');
@@ -428,8 +445,21 @@ function renderWikiCatalog(){
   img.replaceWith(placeholder);
  }));
  if(ranked.length>shown.length)$('wikiCatalogStatus').textContent+=' · показано '+shown.length+' из '+ranked.length+' результатов';
+ if(type==='clothing')$('wikiCatalogGrid').querySelectorAll('[data-clothing-item]').forEach(card=>card.addEventListener('click',()=>openClothingVariants(card.dataset.clothingItem)));
 }
 async function openWikiCatalog(type){setWikiCatalogType(type);showPage('wikiCatalog');try{await loadWikiCatalog(activeWikiCatalogType)}catch{}}
+async function openClothingVariants(itemId){
+ const item=wikiCatalogState.clothing?.items?.find(x=>String(x.item_id||x.unique_id)===String(itemId));if(!item)return;
+ $('clothingDetailTitle').textContent=item.name;$('clothingDetailStatus').textContent='Загружаю доступные цвета из Majestic Wiki…';$('clothingVariants').innerHTML='';$('clothingDetail').classList.add('open');$('clothingDetail').setAttribute('aria-hidden','false');
+ try{
+  const response=await fetch('/api/clothing-variants?id='+encodeURIComponent(item.item_id||item.unique_id));
+  const data=await response.json();if(!response.ok)throw new Error(data.error||'Не удалось загрузить варианты');
+  const variants=Array.isArray(data.variants)?data.variants:[];
+  $('clothingDetailStatus').textContent=variants.length+' вариантов цвета · источник Majestic Wiki';
+  $('clothingVariants').innerHTML=variants.map(v=>'<div class="clothing-variant"><img loading="lazy" src="'+escapeHtml(v.image_url)+'" alt="'+escapeHtml(v.name)+'"><small>'+escapeHtml(v.name)+'</small></div>').join('')||'<div class="empty-note">Wiki не предоставила отдельные изображения цветов для этой вещи.</div>';
+ }catch(error){$('clothingDetailStatus').textContent=error.message;}
+}
+document.querySelectorAll('[data-clothing-close]').forEach(el=>el.addEventListener('click',()=>{$('clothingDetail').classList.remove('open');$('clothingDetail').setAttribute('aria-hidden','true')}));
 function extractCatalogPhrases(source){
  const output=[],pattern=/(?:^|[^\p{L}\p{N}_])(?:куплю|покупаю|продам|продаю|обменяю|арендую|(?:сдам|сдаю|возьму)\\s+в\\s+аренду)\s+([^.!?;\n]+)/giu;
  const stop=new Set(['бюджет','почта','цена','торг','срочно','недорого','дорого','куплю','продам','телефон','номер']);
@@ -687,6 +717,16 @@ function closeSchedule(){const modal=$('scheduleModal');modal.classList.remove('
 $('scheduleWidget').addEventListener('click',openSchedule);$('scheduleClose').addEventListener('click',closeSchedule);document.querySelectorAll('[data-schedule-close]').forEach(x=>x.addEventListener('click',closeSchedule));document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('scheduleModal').classList.contains('open'))closeSchedule()});
 updateSchedule();setInterval(updateSchedule,1000);
 renderHistory();renderRules();
+function preloadWikiCatalogs(){
+ for(const type of ['vehicles','clothing']){
+  const key='wn_wiki_catalog_v5_'+type;
+  try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(saved?.data?.items?.length){wikiCatalogState[type]=saved.data;}}catch{}
+ }
+ // Fetch both catalogs as soon as the app opens; users can keep working while they load.
+ Promise.allSettled(['vehicles','clothing'].map(type=>loadWikiCatalog(type,Boolean(wikiCatalogState[type]?.partial))));
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(preloadWikiCatalogs,250),{once:true});
+else setTimeout(preloadWikiCatalogs,250);
 </script>
 </body>
 </html>
