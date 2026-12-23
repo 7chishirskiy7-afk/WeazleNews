@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<base href="/orlando/">
+<meta name="description" content="Редактор объявлений и каталоги транспорта и одежды для Majestic RP Orlando. Правила ПРО и ППО Weazel News.">
+<meta property="og:title" content="Weazel News · Orlando">
+<meta property="og:description" content="Редактор объявлений, каталоги транспорта и одежды, ПРО и ППО.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://weazlenews.vercel.app/orlando/urban.webp">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c0c14">
+<meta name="referrer" content="no-referrer">
+<title>Редакционный центр · Weazel News Orlando</title>
+<link rel="icon" href="wn.svg" type="image/svg+xml">
+<link rel="preload" href="manrope.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="style.css?v=orlando-2">
+<script defer src="icons.js"></script>
+<script defer src="cars.js"></script>
+<script defer src="rules.js?v=orlando-2"></script>
+<script defer src="engine.js?v=orlando-2"></script>
+<script defer src="deals.js"></script>
+<script defer src="pics.js"></script>
+<script defer src="app.js?v=orlando-2"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+ <a class="brand" href="./" aria-label="Weazel News"><img src="wn.svg" width="99" height="44" alt="Weazel News"></a>
+ <div class="server">Majestic RP<strong>Orlando</strong></div>
+ <nav aria-label="Разделы">
+  <button class="active" id="home"><i data-i="edit"></i>Редактор</button>
+  <button id="ruleBtn"><i data-i="book"></i>Правила</button>
+  <button id="historyBtn"><i data-i="history"></i>История</button>
+ </nav>
+ <button id="clockBtn" aria-label="Расписание публикаций по МСК" title="Расписание публикаций"><i data-i="clock"></i><span id="clock">—</span> <small>МСК</small><i data-i="down"></i></button>
+</div></header>
+<main class="wrap">
+ <div class="intro row">
+  <h1>Редакционный центр</h1>
+  <div class="session"><span></span>Локальная рабочая сессия</div>
+ </div>
+ <section class="banners" aria-label="Каталоги">
+  <button id="transport" class="banner"><span class="heroimg"></span><span class="heroContent"><i data-i="car"></i><b>Транспорт</b><span id="cv">Каталог транспорта</span></span></button>
+  <button id="clothes" class="banner"><span class="heroimg"></span><span class="heroContent"><i data-i="shirt"></i><b>Одежда</b><span id="cc">Каталог одежды</span></span></button>
+ </section>
+ <section id="workspace" aria-labelledby="editorHeading">
+  <div class="row sectionhead"><h2 id="editorHeading">Редактор объявлений</h2><button class="bare" id="clear"><i data-i="trash"></i>Очистить</button></div>
+  <div class="editor">
+   <article class="panel">
+    <div class="row"><label for="source"><i data-i="text"></i>Исходный текст</label><button class="bare accent" id="paste"><i data-i="paste"></i>Вставить</button></div>
+    <div class="field"><textarea id="source" rows="5" spellcheck="true" placeholder="Введите или вставьте текст объявления…" aria-describedby="scount"></textarea><small id="scount">0 / 300</small></div>
+    <div class="contacts"><label class="phone"><input id="auto" type="checkbox" role="switch"><span></span>Телефон прикреплён автоматически</label><span class="mailDomain" title="Формат почты по ПРО 1.6">@ds.gg</span></div>
+    <button class="primary" id="check"><i data-i="magic"></i>Проверить объявление <kbd>Ctrl ↵</kbd></button>
+   </article>
+   <article class="panel result" id="output">
+    <div class="row"><label for="draft"><i data-i="checkfile"></i>Исправленный текст</label><button class="bare accent" id="copy" aria-label="Копировать" disabled><i data-i="copy"></i>Копировать</button></div>
+    <div class="field"><textarea id="draft" readonly rows="5" placeholder="Здесь появится исправленный текст…" aria-describedby="dcount"></textarea><small id="dcount">0 / 300</small></div>
+    <div class="verdict" id="verdict" aria-live="polite">
+     <div class="vheading"><i data-i="shield"></i><b>Решение о публикации</b></div>
+     <div class="decision" id="decision">Ожидает проверки</div><div id="issues"></div>
+    </div>
+   </article>
+  </div>
+ </section>
+ <footer class="row"><span><i data-i="lock"></i>Тексты остаются в этом браузере</span><button id="info" class="bare"><i data-i="info"></i>О данных и проверке</button></footer>
+ <noscript>Для проверки и поиска включите JavaScript в браузере.</noscript>
+</main>
+<dialog id="catalog" aria-labelledby="catalogTitle" class="wide">
+ <div class="dialogtop"><h2 id="catalogTitle">Каталог</h2><button class="square" data-close aria-label="Закрыть каталог"><i data-i="close"></i></button></div>
+ <div class="catbar">
+  <div class="seg"><button id="carsTab"><i data-i="car"></i>Транспорт</button><button id="itemsTab"><i data-i="shirt"></i>Одежда</button></div>
+  <div class="search"><i data-i="search"></i><input id="query" type="search" autocomplete="off" aria-label="Поиск в каталоге"></div>
+ </div>
+ <div class="filters">
+  <label class="select" id="genderLabel" hidden><select id="gender" aria-label="Пол"><option value="">Любой пол</option><option value="male">Мужская</option><option value="female">Женская</option></select><i data-i="down"></i></label>
+  <label class="select"><select id="category" aria-label="Категория"></select><i data-i="down"></i></label>
+  <button id="favs" aria-label="Избранное" title="Избранное" aria-pressed="false"><i data-i="star"></i><span>Избранное</span></button>
+  <span id="total" role="status"></span>
+ </div>
+ <div class="listarea" id="catScroll"><div id="grid"></div><button id="more" class="secondary">Показать ещё</button></div>
+</dialog>
+<dialog id="detail" aria-labelledby="itemName"><div id="itemBody"></div></dialog>
+<dialog id="aux" aria-labelledby="auxTitle">
+ <div class="dialogtop"><h2 id="auxTitle"></h2><button data-close class="square" aria-label="Закрыть"><i data-i="close"></i></button></div>
+ <div id="auxBody"></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>
