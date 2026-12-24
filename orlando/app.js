@@ -548,9 +548,9 @@ if(new URLSearchParams(location.search).get('mini')==='1')setCompact(true)
 
 // The optional Windows launcher recognises its own window by a per-run title.
 const sessionKey=new URLSearchParams(location.search).get('wn')
-const companion=/^F([1-9]|10|11)-[A-F0-9]{16}$/.test(sessionKey)
+const companion=/^(?:Ctrl_)?(?:Alt_)?(?:Shift_)?(?:F(?:[1-9]|10|11)|[A-Z0-9])-[A-F0-9]{16}$/.test(sessionKey)
 if(companion&&isMini()){
- const hotkey=sessionKey.split('-')[0]
+ const hotkey=sessionKey.split('-')[0].replaceAll('_','+')
  document.title='WN-'+sessionKey+' · Weazel News Orlando'
  const hint=$('miniTip')
  hint.hidden=false
