@@ -103,6 +103,82 @@ function search(isCar,q='',cat='',gender='',favs=null){
  return out
 }
 function plural(n,forms){n=Number(n)%100;return forms[n>10&&n<20?2:n%10===1?0:n%10>=2&&n%10<=4?1:2]}
+// ПРО 1.14. Use only an explicit count, never an inferred conversion from a level.
+const direct=['','один','два','три','четыре','пять','шесть','семь','восемь','девять','десять','одиннадцать','двенадцать','тринадцать','четырнадцать','пятнадцать','шестнадцать','семнадцать','восемнадцать','девятнадцать']
+const instrumental=['','одной','двумя','тремя','четырьмя','пятью','шестью','семью','восемью','девятью','десятью','одиннадцатью','двенадцатью','тринадцатью','четырнадцатью','пятнадцатью','шестнадцатью','семнадцатью','восемнадцатью','девятнадцатью']
+const tens=['','','двадцать','тридцать','сорок','пятьдесят','шестьдесят','семьдесят','восемьдесят','девяносто']
+const tensWith=['','','двадцатью','тридцатью','сорока','пятьюдесятью','шестьюдесятью','семьюдесятью','восемьюдесятью','девяноста']
+function spellCount(n,mode){
+ const last=n<20?n:n%10,withCase=mode==='with'||mode==='withPlace'
+ const one={with:'одной',withPlace:'одним',place:'одно',times:'один'}
+ const units=last===1?one[mode]:(withCase?instrumental:direct)[last]
+ return [(withCase?tensWith:tens)[Math.floor(n/10)],units].filter(Boolean).join(' ')
+}
+const countWords=new Map([['пятьму',5],['пятю',5],['пятьюю',5],['пятьмю',5],['пятюю',5],['четырмя',4],['двумья',2],['одну',1],['одна',1],['две',2],['восьмью',8]])
+for(let i=1;i<=99;i++)for(const mode of ['with','withPlace','place','times'])countWords.set(spellCount(i,mode),i)
+const countToken='(?:\\d{1,2}(?:-?(?:тью|ью|мя|я|ю|х|ми))?|'+[...countWords.keys()].sort((a,b)=>b.length-a.length).join('|')+')'
+const quantityOf=v=>/^\d/.test(v)?parseInt(v,10):countWords.get(v.toLowerCase())
+const unitToken=/(?:н?[кk][ао][нм]ф[ао]р(?:к(?:а|и|ой|у|е|ами|ах)?|ок)|пол(?:ок|к(?:а|и|ой|у|е|ами|ах)?)|рабоч(?:ее|ие|их|ем|им|ими)\s+мест(?:а|о|ами|ом|ах)?|гаражн(?:ое|ые|ых|ым|ыми)\s+мест(?:а|о|ами|ом|ах)?)/.source
+const countPattern=new RegExp('(?<![\\p{L}\\d№#.,-])(?:(с|со|c|на)\\s*)?('+countToken+')\\s*('+unitToken+')(?!\\p{L})','giu')
+const toolPattern=new RegExp('(?<!\\p{L})(топор|кирк[ау])(?:,?\\s+)(?:с\\s+)?(?:заточ(?:ен(?:ный|ная|ную|а|о)?|к[аи])\\s+(?:на\\s+)?)?('+countToken+')\\s+(?:раз(?:а|ов)?|заточ(?:ек|к(?:а|и|ой|у|ами)?))(?!\\p{L})','giu')
+const propertyFeature=new RegExp('^(?:(?:с|на) )?(?:(?:кухней|кухня|складом|склад|кладовкой|кладовка|мастерской|мастерская) (?:с |на )?)?'+countToken+' '+unitToken+'[.]?$','iu')
+function toolCount(name,n){
+ const ending=/топор/iu.test(name)?'ый':/ку$/iu.test(name)?'ую':'ая'
+ return name+', заточенн'+ending+' '+spellCount(n,'times')+' '+plural(n,['раз','раза','раз'])
+}
+function upgradeCounts(s,warn){
+ let prevEnd=-1,wasWith=false
+ const housing=/(?:дом|квартир|особняк|апартамент|кухн|склад|кладовк|мастерск|гараж|недвижимост)/iu.test(s)
+ s=s.replace(toolPattern,(m,tool,v)=>quantityOf(v)?toolCount(tool,quantityOf(v)):m)
+ return s.replace(countPattern,(m,prep,v,unit,offset,all)=>{
+  const prefix=all.slice(0,offset).trimEnd()
+  if(/(?:№|#|номер|цена|бюджет)\s*$/iu.test(prefix))return m
+  const n=quantityOf(v)
+  if(!n){warn('1.14','Уточните фактическое количество улучшений.');return m}
+  const gap=all.slice(prevEnd,offset)
+  const linked=wasWith&&/^\s*(?:,|и|плюс)\s*$/iu.test(gap)
+  const withPrep=linked?'':'с '
+  const wantsWith=!!(linked||prep&&/^[сc]/iu.test(prep))
+  prevEnd=offset+m.length
+  wasWith=false
+  if(/^гаражн/iu.test(unit)){
+   wasWith=wantsWith
+   if(wantsWith)return withPrep+n+' '+plural(n,['гаражным местом','гаражными местами','гаражными местами'])
+   return (prep?'на ':'')+n+' '+plural(n,['гаражное место','гаражных места','гаражных мест'])
+  }
+  if(!housing&&!prep&&!linked)return m
+  if(/^рабоч/iu.test(unit)){
+   if(!/мастерск\p{L}*$/iu.test(prefix)&&wantsWith){
+    wasWith=true
+    return withPrep+spellCount(n,'withPlace')+' '+plural(n,['рабочим местом','рабочими местами','рабочими местами'])
+   }
+   return 'на '+spellCount(n,'place')+' '+plural(n,['рабочее место','рабочих места','рабочих мест'])
+  }
+  wasWith=true
+  const stem=/^пол/iu.test(unit)?'полк':'конфорк'
+  return withPrep+spellCount(n,'with')+' '+stem+plural(n,['ой','ами','ами'])
+ })
+}
+// Ask for the actual quantity if the text gives a level only.
+const levels=/(?<!\p{L})(?:(кухн(?:я|ей|ю|и|е)|склад(?:ом|а|е)?|кладовк(?:а|у|и|ой|е)|мастерск(?:ая|ой|ую))\s+(?:\d+(?:[- ]?(?:го|й|ого))?\s*(?:уров(?:ень|ня)|ур\.?|лвл|lvl)|(?:уров(?:ень|ня)|ур\.?|лвл|lvl)\s*[:№]?\s*\d+)|(топор|кирк[ау]),?\s+(?:с\s+)?заточ(?:ен(?:ный|ная|ную|о|а)?|к(?:а|ой|и))\s+на\s+\d+(?!\s+(?:раз|заточ)))(?![\p{L}\d])/giu
+function resolveLevels(s,answers,questions,warn){
+ return s.replace(levels,(match,obj,tool)=>{
+  const type=tool?'tool':/^кухн/iu.test(obj)?'kitchen':/^мастерск/iu.test(obj)?'work':'storage'
+  const label={tool:'Сколько заточек?',kitchen:'Сколько конфорок?',work:'Сколько рабочих мест?',storage:'Сколько полок?'}[type]
+  const i=questions.length
+  const n=Number(answers?.[i])
+  const value=Number.isInteger(n)&&n>0&&n<=99?n:null
+  questions.push({label,match,value})
+  if(!value){
+   warn('1.14','Укажите фактическое количество вместо уровня улучшения.')
+   return match
+  }
+  if(tool)return toolCount(tool,n)
+  if(type==='work')return obj+' на '+n+' рабочих мест'
+  return obj+' с '+n+(type==='kitchen'?' конфорками':' полками')
+ })
+}
+
 function money(input){
  let s=input.toLowerCase().replace(/[\s$]/g,'').replace(/k/g,'к')
  const scale=s.match(/(?:тыс(?:яч[аиу]?)?|млн|миллион(?:а|ов)?|млрд|к{1,3})$/u)?.[0]
@@ -121,8 +197,8 @@ function money(input){
 const amount=/(?:\$\s*)?\d+(?:[., ]\d+)*(?:\s*(?:[кk]{1,3}|млн|млрд|тыс(?:яч[аиу]?)?|миллион(?:а|ов)?))?(?:\s*\$)?/.source
 const flexible=/(?:своб(?:одн(?:ый|ая|ое|о)?)?|договорн(?:ая|ой|ый|ую)?|договоримся|по договор[её]нности|не\s*важ(?:ен|на|но)|люб(?:ой|ая)|вс[её]\s*р[ао]вно|без\s+(?:разницы|ограничений)|неограниченн?ый|нет лимита)/.source
 const fixed=s=>s.trim().replace(/^[,.:;\s]+|[,.:;\s]+$/gu,'').replace(/\s{2,}/g,' ').replace(/\s+([,;!?])/gu,'$1')
-function review(raw,auto=false,channel='green',selection=[]){
- const choices=[]
+function review(raw,auto=false,channel='green',selection=[],counts=[]){
+ const choices=[],questions=[]
  const original=raw.trim(),bad=[],warns=[],notes=[]
  const add=(list,rule,msg)=>{if(!list.some(x=>x.rule===rule))list.push({rule,msg})}
  const reject=(r,m)=>add(bad,r,m),warn=(r,m)=>add(warns,r,m)
@@ -175,15 +251,22 @@ function review(raw,auto=false,channel='green',selection=[]){
  .replace(/(?<!\p{L})(?:частичн(?:ый тюнинг|ая комплектация)|частичный тюн)(?!\p{L})/giu,'в частичной комплектации')
  .replace(/(?<!\p{L})(?:базов(?:ый тюнинг|ая комплектация))(?!\p{L})/giu,'в базовой комплектации')
  .replace(/(?<!\p{L})(?:фулл?(?:\s*тюн(?:инг)?)?|фт|full\s*tuning|ft)(?!\p{L})/giu,'FT')
- .replace(/(?<!\p{L})(дом|бизнес|квартиру|квартира|особняк|банкомат|гараж|офис)\s*(?:(?:№|#|номер)\s*)?(\d{1,4})(?![\d$]|\s*\$|[.,]\d)/giu,(_,a,b)=>a.toLowerCase()+' №'+b)
+
  .replace(/(?<!\p{L})бюд(?:жет|жэт|жетт|ж|жед|жэтт)(?!\p{L})/giu,'бюджет')
  .replace(/(?<!\p{L})торг\s+(?:уместен|есть|возможен)(?!\p{L})/giu,'Возможен торг')
  .replace(/(?<!\p{L})(\d+)\s*(кг\.?|шт\.?|г\.?\s*м\.?)(?!\p{L})/giu,(_,n,k)=>n+' '+plural(n,/кг/iu.test(k)?['килограмм','килограмма','килограммов']:/шт/iu.test(k)?['штука','штуки','штук']:['гаражное место','гаражных места','гаражных мест']))
- const wordCount=['','один','два','три','четыре','пять','шесть','семь','восемь','девять','десять']
- const withCount=['','одной','двумя','тремя','четырьмя','пятью','шестью','семью','восемью','девятью','десятью']
- s=s.replace(/(кухн[яюи]|склад\p{L}*|кладовк\p{L}*)\s+(?:с\s+|на\s+)?(\d+)\s+(конфор\p{L}*|пол(?:к|ок)\p{L}*)/giu,(m,obj,n,unit)=>withCount[n]?obj+' с '+withCount[n]+' '+(/конфор/iu.test(unit)?n==='1'?'конфоркой':'конфорками':n==='1'?'полкой':'полками'):m)
- .replace(/(мастерск\p{L}*) (?:на |с )?(\d+) рабоч\p{L}* мест\p{L}*/giu,(m,obj,n)=>wordCount[n]?obj+' на '+(n==='1'?'одно':wordCount[n])+' '+plural(n,['рабочее место','рабочих места','рабочих мест']):m)
- .replace(/(топор|кирку|кирка),?\s+(?:с\s+)?(?:заточ\p{L}*\s+(?:на )?)?(\d+)\s+(?:раз\p{L}*|заточ\p{L}*)/giu,(m,obj,n)=>wordCount[n]?obj+', заточенн'+(/топор/iu.test(obj)?'ый':/ку$/iu.test(obj)?'ую':'ая')+' '+wordCount[n]+' '+plural(n,['раз','раза','раз']):m)
+ const beforeUpgrades=s
+ s=resolveLevels(s,counts,questions,warn)
+ s=upgradeCounts(s,warn)
+ if(s!==beforeUpgrades)notes.push('Характеристики исправлены по ПРО 1.14.')
+ s=s
+ .replace(/(?<!\p{L})(дом|бизнес|квартиру|квартира|особняк|банкомат|гараж|офис)\s*(?:(?:№|#|номер)\s*)?(\d{1,4})(?![\d$]|\s*\$|[.,]\d|\s*(?:гаражн|[кk]{1,3}(?!\p{L})|тыс|млн|млрд))/giu,(_,a,b)=>a.toLowerCase()+' №'+b)
+ // Keep a house number separate from its list of improvements.
+ s=s.replace(/((?:дом|особняк|квартиру)(?: №\d+)?)\s+(?:с (кухней|кладовкой|складом|мастерской)|(кухня|кладовка|склад|мастерская))\s+(?=с |на )/giu,
+  (_,base,a,b)=>base+'. '+(/кухн/iu.test(a||b)?'Кухня':/кладовк/iu.test(a||b)?'Кладовка':/склад/iu.test(a||b)?'Склад':'Мастерская')+' ')
+ .replace(/((?:конфорк|полк)(?:ой|ами)|рабоч(?:ее место|их места?))\s+(\d+ гаражн)/giu,'$1, $2')
+ .replace(/(конфорк(?:ой|ами)|полк(?:ой|ами)|рабоч(?:ее место|их места?))\s+и\s+(складом|кладовкой|мастерской|кухней)\s+(?=с |на )/giu,
+  (_,last,next)=>last+', '+(/кухн/iu.test(next)?'кухня':/кладовк/iu.test(next)?'кладовка':/склад/iu.test(next)?'склад':'мастерская')+' ')
  const sell=/^(?:Продам|Сдам в аренду)(?!\p{L})/iu.test(s),buy=/^(?:Куплю|Возьму в аренду)(?!\p{L})/iu.test(s)
  const trade=/^Обменяю(?!\p{L})/iu.test(s),rent=/^(?:Сдам в аренду|Возьму в аренду)/iu.test(s)
  const deal=sell||buy||trade,valueKey=buy?'Бюджет':'Цена'
@@ -302,7 +385,8 @@ function review(raw,auto=false,channel='green',selection=[]){
   if(!trade&&(/люб(?:ой|ого|ых) (?:цвет|модел|размер|фасон)|люб(?:ую|ые|ое|ой) (?:сумк|рюкзак|куртк|штан|одежд|обув|предмет|автомобил)|(?:разн\p{L}*|всех) цветов/iu.test(subject)||/цвет\s*[:–-]?\s*\p{L}+[ ,]+(?:и |или )?(?:бел|ч[её]рн|голуб|зел[её]н|красн|син|ж[её]лт|сер|розов|оранжев|коричнев|фиолетов)/iu.test(subject)))reject('2.4','Укажите один конкретный товар одного цвета.')
   if(rent&&(property.test(subject)||cloth.test(subject)||/топор|кирк[ауи]|предмет|сумк|инструмент|удочк|лопат[ау]|телефон|станок|оборудовани/iu.test(subject)))reject('2.28','В аренду разрешён только транспорт.')
   if(!rent&&sell&&property.test(subject)&&!/(?:№|номер|#)\s*\d+/iu.test(subject))reject('4.1.5','Для продажи нужен номер объекта.')
-  const parts=trade?subject.split(/\s+на\s+/iu):subject.split(/\s+(?:и|или|плюс)\s+|\s*\+\s*|,\s+(?=(?:куплю|продам|дом|бизнес|квартир|банкомат|(?:авто|машин)|[a-z]))/iu)
+  let parts=trade?subject.split(/\s+на\s+/iu):subject.split(/\s+(?:и|или|плюс)\s+|\s*\+\s*|,\s+(?=(?:куплю|продам|дом|бизнес|квартир|банкомат|(?:авто|машин)|[a-z]))/iu)
+  if(!trade&&parts.length>1&&property.test(parts[0])&&parts.slice(1).every(x=>propertyFeature.test(fixed(x))||questions.some(q=>fixed(q.match)===fixed(x))))parts=[subject]
   if(trade&&parts.length!==2)reject('4.1.8','Укажите, что отдаёте и что хотите взамен.')
   const kinds=[]
   function piece(src){
@@ -390,7 +474,7 @@ function review(raw,auto=false,channel='green',selection=[]){
  if(!fixed(s)||/^[\p{P}\s\d]+$/u.test(s))reject('2.1','Нет содержательной части объявления.')
  if(count(text)>300)reject(channel==='sms'?'1.9.1':'1.9','После редактирования превышен лимит на '+(count(text)-300)+' симв.')
  if(Math.abs(count(text)-count(original))>80&&Math.abs(count(text)-count(original))>count(original)*.5)warn('2.15','Сравните длину текстов. При существенной разнице откажите в публикации.')
- return {text,contacts,contactNote,notes,bad,warns,choices,kind:bad.length?'reject':warns.length?'warn':'ok'}
+ return {text,contacts,contactNote,notes,bad,warns,choices,questions,kind:bad.length?'reject':warns.length?'warn':'ok'}
 }
 return {search,review,addClothes,count,words,plural}
 })();
