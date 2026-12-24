@@ -13,7 +13,10 @@ Object.assign(aliases,{
  'bugati':'bugatti','bently':'bentley','роллс':'rolls','ройс':'royce'
 })
 function translit(q){
- const s=words(q).replace(/^(porche|porshe|porsh|porsce|porsche|порш[еэ]?|порче|вурт?тем|wurtt?em)(?=\d)/u,'$1 ')
+ const s=words(q)
+ .replace(/^(?:бмв|бмw|bмw|bmw|б м в|b m w)(?=\s|[хxмmiі]\d|[хx][мm])/u,'bmw ')
+ .replace(/^bmw\s+(.*)$/u,(_,v)=>'bmw '+v.replace(/[хx][мm](?=\s|$|[gг]\d)/gu,'xm').replace(/([хмегфиі])(?=\s*\d)/gu,c=>({х:'x',м:'m',е:'e',г:'g',ф:'f',и:'i',і:'i'})[c]).replace(/^икс\s*/u,'x').replace(/^(x|m|i)\s+(\d)/u,'$1$2').replace(/([gfe])\s+(\d)/gu,'$1$2').replace(/^(x\d|xm|m\d|i\d)([gfe]\d)/u,'$1 $2'))
+ .replace(/\s+/g,' ').trim().replace(/^(porche|porshe|porsh|porsce|porsche|порш[еэ]?|порче|вурт?тем|wurtt?em)(?=\d)/u,'$1 ')
  .replace(/^мак ларен(?= |$)/u,'mclaren').replace(/(?:^| )(?:гт|gt) 3(?= |$)/u,' gt3').trim()
  return Object.hasOwn(aliases,s)?aliases[s]:s.split(' ').map(w=>Object.hasOwn(aliases,w)?aliases[w]:(/^[мфеавсх]\d+$/.test(w)?({м:'m',ф:'f',е:'e',а:'a',в:'w',с:'c',х:'x'})[w[0]]+w.slice(1):w)).join(' ')}
 const count=s=>Array.from(s).length
@@ -74,6 +77,8 @@ function addClothes(a){
  clothing=a
  for(const x of a){
   x.keys=x.v.map(v=>norm(v[0]))
+  x.missing=x.keys.findIndex(k=>!k)
+  if(x.missing>=0)x.fallback='Комплект одежды #'+x.id.split('-').pop()
   x.keys.forEach((k,i)=>put(clothMap,k,[x,i]))
  }
  loaded=true
@@ -95,6 +100,7 @@ function search(isCar,q='',cat='',gender='',favs=null){
     if(!score)break
    }
    if(score>3&&related?.has(x))score=3
+   if(score>3&&!isCar&&x.fallback&&norm(x.fallback).includes(key)){score=4;idx=x.missing}
    if(score>3&&!isCar&&norm(x.id).includes(key))score=4
   }
   if(score<99)out.push({x,idx,score})
@@ -239,12 +245,37 @@ function normalizeSearchText(s){
  .replace(/(девушку|парня|человека|мужчину|женщину|знакомую|гражданина|гражданку|друга|подругу|водителя|таксиста|того|ту|тех)\s*,?\s*(?=(?:(?:с|у|для|от|о|со|к) )?(?:котор(?:ая|ый|ые|ую|ого|ой|ому|ым|ыми|ых|ом)|кто|кем|кому|кого)(?!\p{L}))/giu,'$1, ')
 }
 
+// Normalise contact labels before classifying the body, including searches for a person.
+function mailLabels(input,notes){
+ let longLabel=/(?<!\p{L})почта(?:\s+для\s+связи|\s*[:：]\s*(?!\S*@)[a-z\d_-])/iu.test(input)
+ let s=input.replace(/(?<!\p{L})(для (?:общения|переписки)|общаться|пообщаться|переписываться|общение)\s+(?:в|через)\s+(?:дискорд[ае]?|discord|дс|дис|ds)(?![\p{L}\d_]|\s*[:：\s-]\s*@?[a-z\d_])/giu,'$1 по почте')
+ const label=/(?<![\p{L}\d_@.-])(?:(?:(?:на)?пишите|писать|напиши|свяжитесь|связь|для связи|мой|моя)\s*[:—-]?\s*)?(?:(?:мне\s+)?(?:в|на|по|через)\s+)?(?:дискорд[ае]?|discord|дс|дис|ds|дискорт|дискордe)(?![\p{L}\d_])(?:\s*[:：=–—-]\s*|\s+)(@?[a-z\d_-]+(?:\.[a-z\d_-]+)*(?:@[a-z\d_-]+(?:\.[a-z\d_-]+)*)?)(?![\p{L}\d_@-]|\.[\p{L}\d_])/giu
+ s=s.replace(label,(m,addr)=>{
+  if(/^(?:ft|tel|ds|discord|https?|www|gg|discord\.gg|discord\.com)$/i.test(addr)||/^\d+$/.test(addr)&&/^ds /i.test(m))return m
+  longLabel=true
+  const tag=addr.replace(/^@/,'')
+  return (/общения|пообщаться|общаться/iu.test(input)&&/^в\s+(?:дискорде|дс|discord)/iu.test(m)?'по почте. ':'')+'Почта: '+tag
+ })
+ let missing=false
+ s=s.replace(/(?<![\p{L}\d_@.-])(?:(?:(?:на)?пишите|писать|напиши|свяжитесь|связь|для связи|мой)\s*[:—-]?\s*)?(?:мне\s+)?(?:в\s+)?(?:дискорд[ае]?|discord|дс|дис|ds|дискорт)(?:\s*[:：-])?(?=\s*$|[.!?,;](?:\s|$))/giu,()=>{missing=true;return ' '})
+ if(s!==input&&!missing)notes.push('Упоминание Discord заменено на почту.')
+ return {s,longLabel,missing}
+}
+function language(s){
+ if(/(?:ищу|ищем|познакомлюсь|нужна|в поисках|хочу найти|знакомства с)/iu.test(s)){
+  s=s.replace(/(?<!\p{L})мурчалк(ой|ою|ами|у|и|а|е)(?!\p{L})/giu,(_,ending)=>'девушк'+ending.toLowerCase())
+   .replace(/^(ищу|ищем|хочу найти)\s+девушка(?!\p{L})/iu,'$1 девушку')
+   .replace(/^(ищу|ищем)\s+человека,?\s+с которым можно (?:приятно |хорошо )?провести время и (?:приятно )?пообщаться(?=[.!?,]|$)/iu,'$1 человека для приятного времяпрепровождения')
+ }
+ return s
+}
 function review(raw,auto=false,channel='green',selection=[],counts=[]){
  const choices=[],questions=[]
  const original=raw.trim(),bad=[],warns=[],notes=[]
  const add=(list,rule,msg)=>{if(!list.some(x=>x.rule===rule))list.push({rule,msg})}
  const reject=(r,m)=>add(bad,r,m),warn=(r,m)=>add(warns,r,m)
  let s=original.replace(/\s+/gu,' ').trim().replace(/^\/(?:adv|wnews)\s+/i,'').replace(/^\[(?:продажа|покупка|аренда|услуги|куплю|продам|транспорт|знакомства|набор|реклама)\]\s*/iu,'')
+ s=s.replace(/\*\*([^*\n]+)\*\*/gu,'$1')
  const emoji=/[\p{Extended_Pictographic}\uFE0F\u200d\p{Emoji_Modifier}]|[:;=][-^]?[)(DP]|[)(]{2,}|<3(?!\d)|(?<![\p{L}\d]):3(?!\d|[.,]\d|[$кk])|\p{Regional_Indicator}{2}|[0-9#*]\uFE0F?\u20E3/gu
  if(emoji.test(s)){s=s.replace(emoji,' ');notes.push('Смайлы удалены по п. 2.24.')}
  const mail=[],phones=[],invalid=[]
@@ -256,7 +287,13 @@ function review(raw,auto=false,channel='green',selection=[],counts=[]){
   if(!auto)phones.push(prefixPhone)
   return ''
  })
- s=normalizeSearchText(s)
+ const labels=mailLabels(s,notes)
+ s=language(labels.s)
+ s=normalizeSearchText(s).replace(/(?<=\p{L})\s+([.,!?])/gu,'$1')
+ if(/(?<!\p{L})(?:прдмт|прдмет|прдм|кпл|кплю|прдю|прдмтм)(?!\p{L})/iu.test(s))reject('2.18','В объявлении использованы сокращения. Название предмета и условия сделки нужно писать полностью.')
+ if(/^(?:crime[\s_-]*fam[\s_-]*q|crimefamq)(?:\s+[\p{L}\d_.-]+)?[.,!\s]*(?:почта|тел|$)/iu.test(s))reject('2.15','Смысл короткой записи нельзя восстановить без существенного расширения текста.')
+ const disguisedCourier=/(?:курьер\p{L}*|закладчик\p{L}*)[\s,–-]+(?:по |для |на |с )?(?:грин(?:а|ом|у)?|green)(?!\p{L})/iu.test(s)&&!/(?:грин|green)[ -](?:парк|park|street|стрит)/iu.test(s)
+ if(disguisedCourier)reject('2.3','В объявлении о курьерах есть завуалированное упоминание наркотических веществ.')
  const person=personSearch(s)
  if(person)(person.reject?reject:warn)('2.27',person.msg)
  function push(ar,str){if(!ar.some(x=>x.toLowerCase()===str.toLowerCase()))ar.push(str)}
@@ -266,10 +303,11 @@ function review(raw,auto=false,channel='green',selection=[],counts=[]){
   else invalid.push('Почта: '+name)
   return ' '
  })
- s=s.replace(/(?<![\p{L}\d])(?:тел(?:ефон)?\.?|телефон для связи|номер(?:\s+телефона)?|телефонный номер|phone|tel)\s*[:：-]?\s*(\+?\d+(?:\s*[-–]\s*\d+)?)(?![\p{L}\d]|[.,]\d|\s*\$)/giu,(full,num,offset,all)=>{
+ s=s.replace(/(?<![\p{L}\d])(?:телефон для связи|тел(?:ефон)?\.?|связь|для связи|номер(?:\s+телефона)?|телефонный номер|phone|tel)\s*[:：-]?\s*(\+?\d+(?:\s*[-–]\s*\d+)?)(?![\p{L}\d]|[.,]\d|\s*\$)/giu,(full,num,offset,all)=>{
   if(/(?<!\p{L})(?:по |с |чей |его |е[её] )$/iu.test(all.slice(0,offset))&&person?.reject)return full
   if(/^номер\s+\d/iu.test(full)&&/(?:дом|бизнес|банкомат|квартир|автомобильн|транспортн|машины|офис|особняк|гараж)\S*\s*$/iu.test(all.slice(0,offset)))return full
   let n=num.replace(/\s/g,'').replace('–','-')
+  if(/^\d{1,4}-\d{1,4}$/.test(n)&&n.length>=6)n=n.replace('-','')
   if(/^\d{5,8}$/.test(n))n=n.slice(0,4)+'-'+n.slice(4)
   if(/^(?:\d{1,4}|\d{4}-\d{1,4})$/.test(n))push(phones,n)
   else invalid.push('Телефон: '+num)
@@ -288,9 +326,12 @@ function review(raw,auto=false,channel='green',selection=[],counts=[]){
  if(invalid.some(x=>x.startsWith('Почта:'))||/(?:\S+@\S+|(?<!\p{L})почта(?!\p{L}))/iu.test(s))reject('1.6','Почту указывают в формате username@ds.gg.')
  if(/телефон(?: для связи)?\s*[:：]/iu.test(s))reject('1.7','Проверьте написание телефона и количество цифр.')
  if(/(?:хуй|пизд|fuck|huy|pizd|ebal|suka|bitch|tupoy|tupoi|idiot|mudak)/iu.test(mail.join(' ')))reject('2.26','Проверьте оскорбительный подтекст почты.')
+ if(/(?<![\p{L}\d_@.-])(?:дс|дис|ds|дискорт)(?![\p{L}\d_])/iu.test(s))reject('1.6','Не удалось распознать адрес почты. Уточните имя у автора.')
+ if(labels.missing&&!mail.length&&!invalid.length)warn('1.6','Автор упомянул почту без имени. Уточните адрес, если он нужен для связи.')
  const contacts=mail.length+phones.length+Number(!!auto)
  const gunShop=/(?:оружейн\p{L}* магазин|магазин\p{L}* оружия|ammu[- ]?nation)/iu.test(s)&&!/^(?:куплю|продам|продаю|покупаю)/iu.test(s)
- const advert=gunShop||/реклам[аыу]\s+(?:бизнес|банкомат|магазин|кафе|ресторана|бара|мероприятия)|(?:приглаша(?:ю|ем)|открытие|жд[её]м вас|акция)\s+(?:в |на )?(?:бизнес|магазин|бар|кафе|ресторан|открытие|банкомат|мероприятие)|(?:выгодн|низк|минимальн)\S*\s+комисси\S*\s+в банкомате|^банкомат\s*(?:№|#)?\s*\d+/iu.test(s)
+ const businessAd=/^(?:в\s+)?(?:тату[ -]?салон[еа]?|банкомат[еа]?|магазин[еа]?|автосалон[еа]?|бар[еа]?|бизнес[еа]?|парикмахерск(?:ая|ой)|автомастерск(?:ая|ой))\s*(?:№|#|номер)\s*\d+(?!\d)/iu.test(s)&&/(?:комисси|цен[аыу]|скидк|приход|приглаш|выгодн|акци|открыт|жд[её]м|ассортимент)/iu.test(s)
+ const advert=businessAd||gunShop||/реклам[аыу]\s+(?:бизнес|банкомат|магазин|кафе|ресторана|бара|мероприятия)|(?:приглаша(?:ю|ем)|открытие|жд[её]м вас|акция)\s+(?:в |на )?(?:бизнес|магазин|бар|кафе|ресторан|открытие|банкомат|мероприятие)|(?:выгодн|низк|минимальн)\S*\s+комисси\S*\s+в банкомате|^банкомат\s*(?:№|#)?\s*\d+/iu.test(s)
  const event=/(?:приглаша(?:ем|ю)|анонс|состоится|приходите|пройд[её]т|реклама|жд[её]м вас).{0,35}(?:мероприяти|турнир|встреч[ауи]|гонк[ауи]|вечеринк[ауи]|праздник|фестивал|концерт|розыгрыш|соревновани)|^(?:мероприятие|турнир|концерт|вечеринка|фестиваль|розыгрыш|гонка)(?!\p{L})/iu.test(s)
  const election=/предвыборн|голосуйте за|кандидат\S* в губернаторы/iu.test(s)
  const wnService=/услуг[иа]\s+(?:weazel news|wn)(?![a-z])/iu.test(s)
@@ -299,6 +340,11 @@ function review(raw,auto=false,channel='green',selection=[],counts=[]){
  if(contacts>2)reject('1.5','Больше двух контактов с учётом автоматически прикреплённого номера.')
  if(auto&&phones.length&&contacts<=2)warn('1.5','Убедитесь, что указанный номер отличается от прикреплённого.')
  const contactNote=contacts?'Контактов '+contacts+' из 2'+(auto?' · Телефон прикреплён':'')+(mail.length?' · Почта учтена':''):'Контакт не указан'+(except?' · Действует исключение 1.4':'')
+ if(/^(?:продам|продаю|продажа|хочу продать)/iu.test(s)){
+  const before=s
+  s=s.replace(/(?:^|[ ,.!;])(?:уже\s+)?выстав(?:ил[аи]?|лен[аоы]?)\s+на\s+(?:маркет(?:плейс)?[еа]?|мп)(?!\p{L})/giu,' ')
+  if(s!==before)notes.push('Убрано упоминание о размещении на маркетплейсе.')
+ }
  s=fixed(s).replace(/^я\s+(?=куплю|покупаю|продам|продаю)/iu,'')
  .replace(/^(?:покупка|хочу купить|приобрету|покупаю|куплю|куплу|куплб|куплую)(?=$|[\s,.])/iu,'Куплю')
  .replace(/^(?:продажа|хочу продать|продаю|продам|прадам|продамм|продамь)(?=$|[\s,.])/iu,'Продам')
@@ -312,7 +358,7 @@ function review(raw,auto=false,channel='green',selection=[],counts=[]){
  .replace(/(?<!\p{L})(?:без тюнинга|не тюнингован(?:а|о|ный|ная)?)(?!\p{L})/giu,'')
  .replace(/(?<!\p{L})(?:частичн(?:ый тюнинг|ая комплектация)|частичный тюн)(?!\p{L})/giu,'в частичной комплектации')
  .replace(/(?<!\p{L})(?:базов(?:ый тюнинг|ая комплектация))(?!\p{L})/giu,'в базовой комплектации')
- .replace(/(?<!\p{L})(?:фулл?(?:\s*тюн(?:инг)?)?|фт|full\s*tuning|ft)(?!\p{L})/giu,'FT')
+ .replace(/(?<!\p{L})(?:(?:полный|полное)\s+(?:тюнинг|тюнингование)|фулл?(?:\s*тюн(?:инг)?)?|фт|full\s*tuning|ft)(?!\p{L})/giu,'FT')
 
  .replace(/(?<!\p{L})бюд(?:жет|жэт|жетт|ж|жед|жэтт)(?!\p{L})/giu,'бюджет')
  .replace(/(?<!\p{L})торг\s+(?:уместен|есть|возможен)(?!\p{L})/giu,'Возможен торг')
@@ -342,6 +388,7 @@ function review(raw,auto=false,channel='green',selection=[],counts=[]){
   values.push(key+': '+value)
   return ' '
  }
+ if(buy)s=s.replace(/(?<!\p{L})б\.?(?=\s+договорн)/iu,'бюджет')
  if(buy)s=s.replace(/(?<!\p{L})бюджет\s*[:：]?\s*до\s+(?=\d)/iu,'бюджет ')
  s=s.replace(new RegExp('(?<![\\p{L}\\d])(цена|цену|бюджет|стоимость|по цене'+(deal?'|за':'')+')\\s*[:：=–—-]?\\s*('+amount+'|'+flexible+')(?=$|[ ,.;!?])','giu'),extract)
  if(!values.length&&(buy||sell)){
@@ -376,7 +423,8 @@ function review(raw,auto=false,channel='green',selection=[],counts=[]){
   if(/(?<!не)обязательн\S* (?:денежн\S* )?(?:взнос|плат[аёе]ж)|(?<!добровольный )взнос за участие|вход платный|платный вход|вступительный взнос/iu.test(s))reject('4.5.2','Нельзя требовать денежный взнос за участие.')
   warn('4.5.1','Сверьте название мероприятия, место и призовой фонд, если он есть.')
  }
- const recruit=/(?:набор|набира[юе]|приглаша[юе]).{0,35}(?:семь[юяи]|организаци[юяи])|(?:ищу|ищем).{0,35} в (?:нашу |мою |свою )?(?:семью|организацию)(?!\p{L})/iu.test(s)
+ const familyLead=/^(?:семья|организация)\s+(?:[«"“][^»"”]+[»"”]|[\p{L}\d_-]+)\s+(?:(?:проводит|вед[её]т|открывает|объявляет|начинает)\s+набор|набирает)/iu.test(s)
+ const recruit=familyLead||/(?:набор|набира[юе]|приглаша[юе]).{0,35}(?:семь[юяи]|организаци[юяи])|(?:ищу|ищем).{0,35} в (?:нашу |мою |свою )?(?:семью|организацию)(?!\p{L})/iu.test(s)
  const bans=[
  [/(?:из|с)\s+(?:друг\p{L}*|соседн\p{L}*|ин\p{L}*)\s+(?:штат\p{L}*|территори\p{L}*|стран\p{L}*)|(?:прив[её]з\p{L}*|достав\p{L}*)\s+издалека|почтов\p{L}+\s+переписк|из[- ]за границы|из зарубежья/iu,'2.30','Запрещены указания на внешние источники товаров, услуг или досуга.'],
  [/(?:секретн\p{L}*|нелегальн\p{L}*|запрещ[её]нн\p{L}*) (?:шифр|кодировк|код для)|зашифрованн\p{L}* сообщени/iu,'2.22','В тексте есть указание на скрытую передачу информации.'],
@@ -406,7 +454,8 @@ function review(raw,auto=false,channel='green',selection=[],counts=[]){
  if(/от (?:имени|лица) семьи/iu.test(s)&&!recruit)reject('2.12','Текст подан от лица семьи вне набора.')
  if(/(?:кухн|склад|кладовк|мастерск)\S* \d+(?:-?(?:го|й))?\s*(?:ур|лвл)|заточен\S* на \d+|уров(?:ень|ня) (?:кухни|склада|кладовки|мастерской)|(?:кухн|склад|кладовк|мастерск)\S* (?:уровня|уровень) \d/iu.test(s))warn('1.14','Вместо уровня уточните количество конфорок, полок, рабочих мест или заточек.')
  if(recruit){
-  s=s.replace(/(семью|организацию)\s*["«“]([^"»”]+)["»”]/iu,'$1 $2')
+  s=s.replace(/(семья|организация|семью|организацию)\s*["«“]([^"»”]+)["»”]/iu,'$1 $2')
+  s=s.replace(/(семь[юяи]|организаци[юяи])\s+([a-zа-яё][\p{L}\d_-]*)/giu,(_,kind,name)=>kind+' '+name[0].toUpperCase()+name.slice(1))
   if(!/(?:семь[юяи]|организаци[юяи])\s+(?!(?:возраст|от |с |по |для |вед[её]тся|без ))[\p{L}\d]/iu.test(s))reject('4.2.1','Укажите название семьи или организации.')
   else if(/организаци/iu.test(s)){
    if(/незарегистрированн\p{L}* криминальн|криминальн.{0,35}без регистрации/iu.test(s))reject('4.2.2','Набор в незарегистрированную криминальную организацию запрещён.')
@@ -414,9 +463,10 @@ function review(raw,auto=false,channel='green',selection=[],counts=[]){
    warn('4.2.3','Сверьте название организации с реестром предприятий.')
   }
  }
- const seeking=/^(?:ищу|ищем|нужен|требуется|нужны|требуются) (?:услуг|водител|механик|адвокат|юрист|таксист|охранник|перевоз)/iu.test(s)
+ const job=/^(?:трудоустроюсь|устроюсь на работу|ищу работу)\s+[\p{L}-]{3,}/iu.test(s)
+ const seeking=job||/^(?:ищу|ищем|нужен|требуется|нужны|требуются) (?:услуг|водител|механик|адвокат|юрист|таксист|охранник|перевоз)/iu.test(s)
  const service=/услуг[аиу]|предлагаю помощь|работаю (?:водителем|механиком)/iu.test(s)&&!seeking
- const dating=/познакомлюсь|ищу (?:отношени|пару|девушку|парня|вторую половин|мужчину|женщину|молодого человека)|ищу (?:человека|подругу|друга) для (?:знакомств|отношени|общени)|в поисках (?:девушки|парня|отношени)/iu.test(s)
+ const dating=/познакомлюсь|ищу (?:отношени|пару|девушку|парня|вторую половин|мужчину|женщину|молодого человека)|ищу (?:человека|подругу|друга) для (?:знакомств|отношени|общени|приятного времяпрепровождения)|в поисках (?:девушки|парня|отношени)/iu.test(s)
  if(service&&!wnService){
   if(!values.length&&!/бюджетн\S* ассигнован|за сч[её]т бюджета/iu.test(s))reject('4.3.1','Укажите цену услуги. Исключение действует при оплате из бюджета.')
   if(/^(?:предлагаю |оказываю |реклама )?услуг[аиу]$/iu.test(s))reject('4.3.1','Укажите вид услуги и цену.')
@@ -439,7 +489,9 @@ function review(raw,auto=false,channel='green',selection=[],counts=[]){
    const modules=kit[1].split(/[,;]|\s+и\s+/iu)
    if(!modules.every(v=>/^(?:тонировка|винил|автопилот|GPS[- ]трекер|сигнализация|шокер|откидная рамка|бесключевой доступ|неоновая подсветка|диски с элементами LED-подсветки)$/iu.test(fixed(v))))warn('4.1.4','Сверьте полные названия дополнительных элементов тюнинга.')
   }
-  if(/(?:комплектаци|тюнинг|тюн(?:а|ом)?(?!\p{L}))/iu.test(subject.replace(/в (?:базовой|частичной) комплектации/giu,'')))warn('4.1.4','Допустимы «в базовой комплектации», «в частичной комплектации» или FT. Без тюнинга комплектацию опустите.')
+  const noModel=/^(?:(?:автомобиль|машин[ау]|мотоцикл|тачк[ау]|транспорт(?:ное средство)?|болид)(?:\s+марки)?(?:\s*[\d№#-]+)?)(?:\s+(?:FT|в (?:стандартной|базовой|частичной) комплектации))?$/iu.test(subject)
+  if(noModel)reject('2.19','У транспорта отсутствует полное название. Уточните марку и модель из каталога.')
+  if(!noModel&&/(?:комплектаци|тюнинг|тюн(?:а|ом)?(?!\p{L}))/iu.test(subject.replace(/в (?:базовой|частичной) комплектации/giu,'')))warn('4.1.4','Допустимы «в базовой комплектации», «в частичной комплектации» или FT. Без тюнинга комплектацию опустите.')
   const property=/(?<!\p{L})(?:дом(?:а|ик)?|особняк|бизнес|банкомат|квартир[ауые]?|офис|гараж|недвижимость|склад|кладовк[ауи]?|мастерск(?:ая|ую)|кухн[яю]|апартаменты)(?!\p{L})/iu
   const cloth=/одежд|куртк|штан|шорт|рюкзак|кроссов|свитшот|худи|футболк|рубашк|головной убор|ботинк|шляп|шапк|юбк|шуб[ау]|маск[ау]|жакет|толстовк|жилет|пуховик|свитер|брюк|джинс|балаклав|кепк|перчатк/iu
   if(!subject||/^(?:любой|что-нибудь|.+товар)$/iu.test(subject))reject('4.1.1','Укажите предмет сделки.')
@@ -452,6 +504,13 @@ function review(raw,auto=false,channel='green',selection=[],counts=[]){
   const kinds=[]
   function piece(src){
    let q=fixed(src)
+   if(noModel)return q
+   if(/(?<!\p{L})(?:прдмт|прдмет)(?!\p{L})/iu.test(q))return q.replace(/(?<!\p{L})(?:прдмт|прдмет)(?!\p{L})/giu,'предмет')
+   if(/^комплект одежды\s*[#№]?\s*\d+$/iu.test(q)){
+    warn('2.19','Это номер комплекта. Уточните полное название предмета на маркетплейсе.')
+    kinds.push('одежда');return q
+   }
+   if(/^стальной мультитул$/iu.test(q)){kinds.push('предмет');return 'стальной мультитул'}
    const extra=q.match(/\s+(?:вместимость(?:ю)? \d+ килограмм(?:ов|а)?|FT|в базовой комплектации|в частичной комплектации|в базе|база|с пробегом(?:\s+.*)?|с номером\s+.+)$/iu)?.[0]||''
    const name=stripVehicle(fixed(q.slice(0,q.length-extra.length)))
    const key=norm(translit(name))
@@ -487,7 +546,7 @@ function review(raw,auto=false,channel='green',selection=[],counts=[]){
     if(car.some(a=>a.sale===false))warn('1.12','Для этой модели продажа недоступна. Уточните возможность сделки.')
     else if(car.some(a=>!a.t))warn('1.12','Передача модели недоступна. Отдельно уточните условия сделки.')
     if(official!==name&&!choices.some(c=>c.selected===car[0].id))notes.push('Модель сверена с каталогом.')
-    return (/(?:марки\s+)/iu.test(q)||key===car[0].keys[2]&&key!==car[0].keys[0]&&key!==car[0].keys[1]&&/^автомобиль /iu.test(q)?'автомобиль марки ':'')+official+extra.replace(/^ (?:база|в базе)$/iu,' в базовой комплектации')
+    return (/марки\s+|^(?:автомобиль|машин[ау]) /iu.test(q)&&!choices.some(c=>c.selected===car[0].id)?'автомобиль марки ':'')+official+extra.replace(/^ (?:база|в базе)$/iu,' в базовой комплектации')
    }
    if(item?.length){
     kinds.push('одежда')
@@ -503,7 +562,7 @@ function review(raw,auto=false,channel='green',selection=[],counts=[]){
    if(q){
     if(/^(?:автомобиль |машину |машина )?(?:марки )?(?:[a-z]{1,3}\d{1,3}|\d+|bmw|mercedes|mclaren|leslie|lamborghini|blau & weiss|molsheim)$/iu.test(q))reject('2.19','Нужно полное название с маркетплейса. Выберите точную модель в каталоге.')
     else if(/^(?:автомобиль|машину|машина|транспорт|вещи|одежду|товар|рюкзак|футболку|куртку|обувь)$/iu.test(q))reject('2.4','Слишком общее название товара.')
-    else if(!bad.some(x=>['2.2','2.3','2.10','2.29','2.30','2.4','2.28','2.23'].includes(x.rule)))warn('2.19','Полное название не подтверждено. Сверьте его с каталогом или маркетплейсом.')
+    else if(!bad.some(x=>['2.18','2.2','2.3','2.10','2.29','2.30','2.4','2.28','2.23'].includes(x.rule)))warn('2.19','Полное название не подтверждено. Сверьте его с каталогом или маркетплейсом.')
     kinds.push(cloth.test(q)?'одежда':null)
    }
    return q
@@ -529,12 +588,15 @@ function review(raw,auto=false,channel='green',selection=[],counts=[]){
   if(prior!==s)notes.push('Исправлен верхний регистр по ПРО 2.9.')
  }
  if(/(?<!\p{L})(?:шт|кг|г\.м\.|тс|т\/с|зп|договорн\.|мп)(?!\p{L})/iu.test(s))warn('2.18','Раскройте сокращения. Разрешены FT и ИП.')
- const pieces=[s,tuning,...values,bargain?'Возможен торг':'',...mail.map(x=>'Почта: '+x),...phones.map(x=>'Телефон: '+x),...invalid]
+ const pieces=[s,tuning,...values,bargain?'Возможен торг':'',...mail.map(x=>(labels.longLabel?'Почта для связи: ':'Почта: ')+x),...phones.map(x=>'Телефон: '+x),...invalid]
  let text=pieces.map(fixed).filter(Boolean).map(x=>x.replace(/^\p{L}/u,c=>c.toUpperCase())+(/[!?]$/.test(x)?'':'.')).join(' ')
  if(!text)text=original
  if(!fixed(s)||/^[\p{P}\s\d]+$/u.test(s))reject('2.1','Нет содержательной части объявления.')
  if(count(text)>300)reject(channel==='sms'?'1.9.1':'1.9','После редактирования превышен лимит на '+(count(text)-300)+' симв.')
  if(Math.abs(count(text)-count(original))>80&&Math.abs(count(text)-count(original))>count(original)*.5)warn('2.15','Сравните длину текстов. При существенной разнице откажите в публикации.')
+ // Report a prohibited rental even when no phone was attached.
+ const rental=bad.findIndex(x=>x.rule==='2.28')
+ if(rental>0&&bad[0].rule==='1.4')bad.unshift(...bad.splice(rental,1))
  return {text,contacts,contactNote,notes,bad,warns,choices,questions,kind:bad.length?'reject':warns.length?'warn':'ok'}
 }
 return {search,review,addClothes,count,words,plural}

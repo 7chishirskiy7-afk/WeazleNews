@@ -269,7 +269,7 @@ $('clockBtn').onclick=()=>{
 tick();setInterval(()=>{if(!isMini()||activeWin()===window)tick()},1000)
 $('info').onclick=()=>{
  openAux('О данных и проверке')
- auxBody.innerHTML='<h3>Как работает редактор</h3><p>Редактор применяет локальные правила из проекта Weazel News Orlando. Он исправляет типовые формулировки и сверяет точные названия. Решение носит рекомендательный характер. Факты, контекст, регистрацию организаций и спорные случаи проверяет сотрудник.</p><p>Зелёные объявления и SMS ограничены 300 символами. Телефон, прикреплённый игрой, считается одним контактом и не добавляется в текст. «Почта» и «Почта для связи» равнозначны. Формат из ПРО — имя@ds.gg. Старый вариант с точкой автоматически исправляется.</p><h3>Каталог на 23 декабря 2026 года</h3><p>Названия, изображения и возможность передачи взяты из <a target="_blank" rel="noreferrer" href="https://wiki.majestic-rp.ru/ru/vehicles">Majestic Wiki</a>. У части моделей нет реального аналога в данных. Часть названий дополнительно сверена с <a target="_blank" rel="noreferrer" href="https://fletcher-wiki.com/majestic/vehicles">Fletcher Wiki</a>.</p><p>Подтверждённые продажи на общем рынке и в Orlando отмечаются отдельно. Наличие статистики, возможность купить предмет и возможность передать его не доказывают, что вы можете продать свой экземпляр. При отсутствии прямых данных статус остаётся неизвестным.</p><p>Изображения в карточках взяты из вики. Иллюстрации на обложках разделов декоративные. История и избранное хранятся на этом устройстве.</p>'
+ auxBody.innerHTML='<h3>Как работает редактор</h3><p>Редактор применяет локальные правила из проекта Weazel News Orlando. Он исправляет типовые формулировки и сверяет точные названия. Решение носит рекомендательный характер. Факты, контекст, регистрацию организаций и спорные случаи проверяет сотрудник.</p><p>Зелёные объявления и SMS ограничены 300 символами. Телефон, прикреплённый игрой, считается одним контактом и не добавляется в текст. «Почта» и «Почта для связи» равнозначны. Пометки ds, дс, дис и «пишите в дискорд» с именем переводятся в игровую почту. Без имени адрес не создаётся. Формат из ПРО — имя@ds.gg. Старый вариант с точкой автоматически исправляется.</p><h3>Каталог Orlando</h3><p>24 декабря 2026 года сверены количества моделей в 7 категориях транспорта и 13 категориях одежды для каждого пола. В снимке 1 103 модели транспорта, 1 749 мужских и 1 830 женских моделей одежды. У 451 транспортного средства указан реальный аналог. Для остальных доступно игровое название. Цвета сгруппированы в карточках. У 166 моделей одежды нет точного названия, их можно найти по номеру. Совпадение количества не гарантирует актуальности каждого варианта.</p><p>Названия, изображения и возможность передачи взяты из <a target="_blank" rel="noreferrer" href="https://wiki.majestic-rp.ru/ru/vehicles">Majestic Wiki</a>. У части моделей нет реального аналога в данных. Часть названий дополнительно сверена с <a target="_blank" rel="noreferrer" href="https://fletcher-wiki.com/majestic/vehicles">Fletcher Wiki</a>.</p><p>Подтверждённые продажи на общем рынке и в Orlando отмечаются отдельно. Наличие статистики, возможность купить предмет и возможность передать его не доказывают, что вы можете продать свой экземпляр. При отсутствии прямых данных статус остаётся неизвестным.</p><p>Изображения в карточках взяты из вики. Иллюстрации на обложках разделов декоративные. История и избранное хранятся на этом устройстве.</p>'
 }
 
 const types=[{car:'Легковые',truck:'Грузовые',moto:'Мотоциклы',heli:'Вертолёты',plane:'Самолёты',boat:'Водный транспорт',bicycle:'Велосипеды'},{top:'Верх',legs:'Низ',undershirt:'Майки',shoes:'Обувь',watch:'Часы',mask:'Маски',decal:'Нашивки',accessory:'Аксессуары',head:'Головные уборы',bag:'Рюкзаки',glasses:'Очки',ear:'Уши',gloves:'Перчатки'}]
@@ -331,7 +331,8 @@ function more(){
  for(const {x,idx} of found.slice(limit,limit+24)){
   const tile=el('div','tile'+(x.v?' garment':''))
   const btn=button('','',()=>openDetail(x,idx))
-  const name=el('span','name',nameOf(x,idx)||'Название не указано')
+  const name=el('span','name',nameOf(x,idx)||x.fallback||'Название не указано')
+  if(x.v&&!nameOf(x,idx))name.append(el('small','',types[1][x.type]+' · Нет точного названия'))
   if(!x.v)name.append(el('small','',x.r||'Нет данных об аналоге'))
   btn.append(pic(x,idx),name);tile.append(btn,favBtn(x,'star'));chunk.append(tile)
  }
@@ -358,7 +359,7 @@ function setCatalog(mode){
  carsMode=mode;query.value='';gender.value='';onlyFav=false;$('favs').setAttribute('aria-pressed',false)
  $('carsTab').classList.toggle('selected',mode);$('itemsTab').classList.toggle('selected',!mode)
  $('catalogTitle').textContent=mode?'Каталог транспорта':'Каталог одежды'
- query.placeholder=mode?'Игровое или реальное название':'Название или цвет одежды'
+ query.placeholder=mode?'Игровое или реальное название':'Название, цвет или номер комплекта'
  $('genderLabel').hidden=mode
  category.replaceChildren(new Option('Все категории',''))
  for(const [k,v] of Object.entries(types[mode?0:1]))category.add(new Option(v,k))
@@ -376,12 +377,13 @@ $('more').onclick=more
 $('favs').onclick=()=>{onlyFav=!onlyFav;$('favs').setAttribute('aria-pressed',onlyFav);refresh()}
 function openDetail(x,i){
  const body=$('itemBody'),v=x.v?.[i],title=nameOf(x,i)
- const head=el('div','dialogtop'),titles=el('div'),h=el('h2','',title||'Название не указано')
+ const head=el('div','dialogtop'),titles=el('div'),h=el('h2','',title||x.fallback||'Название не указано')
  h.id='itemName';titles.append(h)
  const sub=x.v?(x.id.startsWith('male-')?'Мужская одежда':'Женская одежда')+' · '+types[1][x.type]:x.r||'Реальный аналог не указан'
  titles.append(el('p','itemreal',sub))
  const tools=el('div','detailtools');tools.append(favBtn(x,'square'),button('square',icon('close'),()=>detail.close(),'Закрыть карточку'))
  head.append(titles,tools);body.replaceChildren(head,pic(x,i,true))
+ if(!title)body.append(el('p','explain','Точное название этого варианта не подтверждено. Номер комплекта подходит только для поиска.'))
  if(x.v&&x.v.length>1){
   body.append(el('p','explain','Варианты · '+(i+1)+' из '+x.v.length))
   const strip=el('div','variants')
@@ -418,10 +420,12 @@ function openDetail(x,i){
  if(!detail.open)detail.showModal()
 }
 $('cv').textContent=globalThis.cars?fmt(cars.length)+' '+WN.plural(cars.length,['модель','модели','моделей']):'Нет данных'
-$('cc').textContent='3 579 моделей'
+$('cc').textContent='Загрузка каталога…'
 const script=el('script');script.src='garments.js'
-script.onload=()=>{loading=false;WN.addClothes(globalThis.garments);if(cat.open&&!carsMode)refresh();if(draft.value)run(false,false)}
-script.onerror=()=>{loading=false;if(cat.open&&!carsMode)refresh()}
+script.onload=()=>{loading=false;WN.addClothes(globalThis.garments)
+ $('cc').textContent=globalThis.garments?fmt(garments.length)+' '+WN.plural(garments.length,['модель','модели','моделей']):'Нет данных'
+ if(cat.open&&!carsMode)refresh();if(draft.value)run(false,false)}
+script.onerror=()=>{loading=false;$('cc').textContent='Нет данных';if(cat.open&&!carsMode)refresh()}
 document.head.append(script)
 
 
@@ -541,3 +545,18 @@ document.getElementById('dockFocus').onclick=()=>{recoverEditor();pane?.focus()}
 window.addEventListener('focus',recoverEditor)
 window.addEventListener('pagehide',()=>{if(pane){const win=pane;bringBack(win);win.close()}})
 if(new URLSearchParams(location.search).get('mini')==='1')setCompact(true)
+
+// The optional Windows launcher recognises its own window by a per-run title.
+const sessionKey=new URLSearchParams(location.search).get('wn')
+const companion=/^F([1-9]|10|11)-[A-F0-9]{16}$/.test(sessionKey)
+if(companion&&isMini()){
+ const hotkey=sessionKey.split('-')[0]
+ document.title='WN-'+sessionKey+' · Weazel News Orlando'
+ const hint=$('miniTip')
+ hint.hidden=false
+ hint.textContent=hotkey+' · Показать или свернуть редактор. Закройте окно крестиком для выхода.'
+ $('miniReturn').hidden=true
+ window.addEventListener('focus',()=>{
+  if(!activeDoc().querySelector('dialog[open]')&&!src.value.trim())src.focus({preventScroll:true})
+ })
+}
