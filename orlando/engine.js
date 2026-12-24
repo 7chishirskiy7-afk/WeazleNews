@@ -3,7 +3,19 @@ globalThis.WN=(()=>{
 const words=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
 const norm=s=>words(s).replace(/ /g,'')
 const aliases={'макларен':'mclaren','макларэн':'mclaren','мак ларен':'mclaren','порш':'porsche','порше':'porsche','бмв':'bmw','мерседес':'mercedes','ламборгини':'lamborghini','ламборджини':'lamborghini','урус':'urus','ауди':'audi','бугатти':'bugatti','бугати':'bugatti','широн':'chiron','ниссан':'nissan','тойота':'toyota','супра':'supra','молсхейм':'molsheim','молсхайм':'molsheim','лесли':'leslie','феррари':'ferrari','мазда':'mazda','лексус':'lexus','форд':'ford','хонда':'honda','бентли':'bentley','роллс ройс':'rolls royce','шевроле':'chevrolet','додж':'dodge','макларен в1':'mclaren w1'}
-function translit(q){let s=words(q);return aliases[s]||s.split(' ').map(w=>aliases[w]||(/^[мфеавсх]\d+$/.test(w)?({м:'m',ф:'f',е:'e',а:'a',в:'w',с:'c',х:'x'})[w[0]]+w.slice(1):w)).join(' ')}
+Object.assign(aliases,{
+ 'porche':'porsche','porshe':'porsche','porsh':'porsche','porsce':'porsche','porseh':'porsche','porcshe':'porsche',
+ 'поршэ':'porsche','порче':'porsche','вурттем':'wurttem','вуртем':'wurttem','wurtem':'wurttem',
+ 'кайен':'cayenne','кайенн':'cayenne','каен':'cayenne','панамера':'panamera','макан':'macan','тайкан':'taycan',
+ 'гт3':'gt3','гт':'gt','макларин':'mclaren',
+ 'ламба':'lamborghini','lamborgini':'lamborghini','lamborginni':'lamborghini','lamborginhi':'lamborghini',
+ 'мерс':'mercedes','mersedes':'mercedes','mercedez':'mercedes','mers':'mercedes','ferari':'ferrari',
+ 'bugati':'bugatti','bently':'bentley','роллс':'rolls','ройс':'royce'
+})
+function translit(q){
+ const s=words(q).replace(/^(porche|porshe|porsh|porsce|porsche|порш[еэ]?|порче|вурт?тем|wurtt?em)(?=\d)/u,'$1 ')
+ .replace(/^мак ларен(?= |$)/u,'mclaren').replace(/(?:^| )(?:гт|gt) 3(?= |$)/u,' gt3').trim()
+ return Object.hasOwn(aliases,s)?aliases[s]:s.split(' ').map(w=>Object.hasOwn(aliases,w)?aliases[w]:(/^[мфеавсх]\d+$/.test(w)?({м:'m',ф:'f',е:'e',а:'a',в:'w',с:'c',х:'x'})[w[0]]+w.slice(1):w)).join(' ')}
 const count=s=>Array.from(s).length
 const map=new Map(), carList=globalThis.cars||[]
 let clothing=[],clothMap=new Map(),loaded=false
@@ -15,6 +27,47 @@ function put(m,key,v){
 for(const x of carList){
  x.keys=[x.n,x.r,x.id].map(norm)
  for(const k of new Set(x.keys.slice(0,2)))put(map,k,x)
+}
+// Compare complete model tokens, keeping numbers such as 911, 901 and 992 distinct.
+const families=new Map()
+for(const x of carList){
+ for(const title of new Set([x.n,x.r].filter(Boolean))){
+  const [brand,...tokens]=words(title).split(' ')
+  if(tokens.length)put(families,brand,{x,tokens})
+ }
+}
+function vehicleVariants(name){
+ const [brand,...spec]=translit(name).split(' ')
+ if(!spec.length||!families.has(brand))return []
+ const hits=new Map()
+ for(const {x,tokens} of families.get(brand)){
+  if(spec[0]!==tokens[0])continue
+  // The game and the real name can use different trim suffixes (Line / Series).
+  for(const title of [x.n,x.r]){
+   const tail=words(title).split(' ').slice(1)
+   if(tail[0]!==spec[0])continue
+   const rest=tail.slice(1)
+   if(spec.slice(1).every(t=>{
+    const pos=rest.indexOf(t)
+    if(pos<0)return false
+    rest.splice(pos,1)
+    return true
+   })){hits.set(x.id,x);break}
+  }
+ }
+ return [...hits.values()]
+}
+function commonTitle(variants){
+ const labels=variants.map(x=>x.n.split(' '))
+ let i=0
+ while(i<labels[0].length&&labels.every(row=>row[i]===labels[0][i]))i++
+ return i>=2?labels[0].slice(0,i).join(' '):''
+}
+const vehiclePrefix=/^(?:автомобиль|машину|машина|мотоцикл|автомобиля|транспортное средство|транспорт|тачку|тачка|т\/с|тс)\s+(?:марки\s+)?/iu
+const stripVehicle=s=>s.trim().replace(vehiclePrefix,'').replace(/^[«"“]|[»"”]$/gu,'').trim()
+function knownVehicle(name){
+ const v=stripVehicle(name)
+ return map.has(norm(translit(v)))||vehicleVariants(v).length>0
 }
 function addClothes(a){
  if(loaded||!a)return
@@ -28,6 +81,7 @@ function addClothes(a){
 function search(isCar,q='',cat='',gender='',favs=null){
  const list=isCar?carList:clothing
  const phrase=isCar?translit(q):words(q), key=norm(phrase),tokens=phrase.split(' ')
+ const related=isCar&&tokens.length>1?new Set(vehicleVariants(q)):null
  let out=[]
  for(const x of list){
   if((cat&&cat!==x.type)||(gender&&!isCar&&!x.id.startsWith(gender+'-'))||(favs&&!favs.has(x.id)))continue
@@ -40,6 +94,7 @@ function search(isCar,q='',cat='',gender='',favs=null){
     if(v<score){score=v;idx=isCar?0:j}
     if(!score)break
    }
+   if(score>3&&related?.has(x))score=3
    if(score>3&&!isCar&&norm(x.id).includes(key))score=4
   }
   if(score<99)out.push({x,idx,score})
@@ -66,7 +121,8 @@ function money(input){
 const amount=/(?:\$\s*)?\d+(?:[., ]\d+)*(?:\s*(?:[кk]{1,3}|млн|млрд|тыс(?:яч[аиу]?)?|миллион(?:а|ов)?))?(?:\s*\$)?/.source
 const flexible=/(?:своб(?:одн(?:ый|ая|ое|о)?)?|договорн(?:ая|ой|ый|ую)?|договоримся|по договор[её]нности|не\s*важ(?:ен|на|но)|люб(?:ой|ая)|вс[её]\s*р[ао]вно|без\s+(?:разницы|ограничений)|неограниченн?ый|нет лимита)/.source
 const fixed=s=>s.trim().replace(/^[,.:;\s]+|[,.:;\s]+$/gu,'').replace(/\s{2,}/g,' ').replace(/\s+([,;!?])/gu,'$1')
-function review(raw,auto=false,channel='green'){
+function review(raw,auto=false,channel='green',selection=[]){
+ const choices=[]
  const original=raw.trim(),bad=[],warns=[],notes=[]
  const add=(list,rule,msg)=>{if(!list.some(x=>x.rule===rule))list.push({rule,msg})}
  const reject=(r,m)=>add(bad,r,m),warn=(r,m)=>add(warns,r,m)
@@ -132,6 +188,7 @@ function review(raw,auto=false,channel='green'){
  const trade=/^Обменяю(?!\p{L})/iu.test(s),rent=/^(?:Сдам в аренду|Возьму в аренду)/iu.test(s)
  const deal=sell||buy||trade,valueKey=buy?'Бюджет':'Цена'
  let values=[],bargain=false
+ if(sell)s=s.replace(/(?<!\p{L})(?<!без )(?<!возможен )торг(?=[.,! ]*$)/iu,'Возможен торг')
  s=s.replace(/(?<!\p{L})возможен торг(?!\p{L})/giu,()=>{bargain=true;return ' '})
  function extract(m,label,v){
   const key=buy||sell?valueKey:/бюджет/iu.test(label)?'Бюджет':'Цена'
@@ -140,12 +197,29 @@ function review(raw,auto=false,channel='green'){
   values.push(key+': '+value)
   return ' '
  }
+ if(buy)s=s.replace(/(?<!\p{L})бюджет\s*[:：]?\s*до\s+(?=\d)/iu,'бюджет ')
  s=s.replace(new RegExp('(?<![\\p{L}\\d])(цена|цену|бюджет|стоимость|по цене'+(deal?'|за':'')+')\\s*[:：=–—-]?\\s*('+amount+'|'+flexible+')(?=$|[ ,.;!?])','giu'),extract)
  if(!values.length&&(buy||sell)){
-  s=s.replace(new RegExp('(?:^|\\s)('+flexible+'|'+amount+')\\s*[.!]?$', 'iu'),(m,v)=>{
-   if(/\d/.test(v)&&!/(?:[кk$]|тыс|млн|млрд)/iu.test(v)&&!/^\d{5,}$/.test(v))return m
-   return extract(m,valueKey,v)
-  })
+  // Only treat a trailing amount as a price after the model designation.
+  const tail=new RegExp('^(?:'+flexible+'|'+amount+')$','iu')
+  const input=fixed(s)
+  const dealName=input.replace(/^(?:Куплю|Продам|Сдам в аренду|Возьму в аренду)\s+/iu,'')
+  if(!knownVehicle(dealName)){
+   for(const m of [...input.matchAll(/\s+(?=[\p{L}\d$])/gu)].reverse().slice(0,10)){
+    const v=input.slice(m.index).trim()
+    if(!tail.test(v))continue
+    if(/\d/.test(v)){
+     if(!/[$кk]|тыс|млн|млрд|миллион/iu.test(v)&&!/^(?:\d{5,}|\d{1,3}(?:[. ,]\d{3})+)$/.test(v))continue
+     const digits=v.replace(/^\$\s*/,'').replace(/\s*(?:[кk]+|тыс\S*|млн|млрд|миллион\S*|\$)\s*$/iu,'').trim()
+     if(digits.includes(' ')&&!/^\d{1,3}(?: \d{3})+$/.test(digits))continue
+     const before=input.slice(0,m.index).trim()
+     if(!money(v))continue
+     if(/\d$/.test(before)&&/^\d{3}(?: |$)/.test(digits)&&!/№\d+$/.test(before)&&!knownVehicle(before.replace(/^(?:Куплю|Продам|Сдам в аренду|Возьму в аренду)\s+/iu,'')))continue
+    }else if(/^(?:равно|важно)$/iu.test(v))continue
+    if(extract(v,valueKey,v)===' ')s=input.slice(0,m.index)
+    break
+   }
+  }
  }
  s=fixed(s).replace(/\s*[,;]\s*[,;.]+/gu,'. ').replace(/\s+\./gu,'.').replace(/\.{2,}/g,'.').trim()
  if((sell||buy)&&!values.length)warn('4.1.6',buy?'Укажите сумму бюджета или «Бюджет: свободный».':'Укажите сумму или «Цена: договорная».')
@@ -213,7 +287,7 @@ function review(raw,auto=false,channel='green'){
  let action=s.match(/^(?:Куплю|Продам|Возьму в аренду|Сдам в аренду|Обменяю)(?!\p{L})/iu)?.[0]||''
  let subject=fixed(s.slice(action.length))
  let tuning=''
- if(deal){
+ if(deal||knownVehicle(subject.replace(/\s+FT$/iu,''))){
   const kit=subject.match(/[., ]+(?:в комплект также входит|в комплекте|дополнительно|дополнительные элементы)\s*[:–-]?\s*(.+)$/iu)
   if(kit){
    subject=fixed(subject.slice(0,kit.index))
@@ -234,7 +308,7 @@ function review(raw,auto=false,channel='green'){
   function piece(src){
    let q=fixed(src)
    const extra=q.match(/\s+(?:вместимость(?:ю)? \d+ килограмм(?:ов|а)?|FT|в базовой комплектации|в частичной комплектации|в базе|база|с пробегом(?:\s+.*)?|с номером\s+.+)$/iu)?.[0]||''
-   let name=q.slice(0,q.length-extra.length).replace(/^(?:автомобиль|машину|машина|мотоцикл|автомобиля|транспортное средство|транспорт)\s+(?:марки\s+)?/iu,'').replace(/^[«"“]|[»"”]$/gu,'').trim()
+   const name=stripVehicle(fixed(q.slice(0,q.length-extra.length)))
    const key=norm(translit(name))
    let car=map.get(key),item=clothMap.get(norm(name))
    if(!car&&!item&&key.length>=3&&/^[a-z0-9]+$/.test(key)&&/[a-z]/.test(key)&&/\d/.test(key)){
@@ -244,17 +318,30 @@ function review(raw,auto=false,channel='green'){
      notes.push('Полное название модели восстановлено по каталогу (ПРО 2.19).')
     }
    }
+   if(!item&&!car){
+    const variants=vehicleVariants(name)
+    if(variants.length)car=variants
+   }
    if(!car&&!item&&key==='mclarens1'){
     warn('2.19','McLaren S1 не найден. В каталоге есть McLaren W1 (Leslie M1). Уточните модель у автора.')
    }
    if(item&&/^(?:худи|маска|майка|футболка|кроссовки|рюкзак|очки|перчатки)$/iu.test(name))warn('2.19','Уточните точное название и цвет одежды в каталоге.')
    if(car?.length){
     kinds.push('транспорт')
+    if(car.some(a=>a.n!==car[0].n)){
+     const index=choices.length,selected=car.find(a=>a.id===selection?.[index])
+     const label=commonTitle(car)||name
+     choices.push({name,label,options:car,selected:selected?.id||''})
+     if(!selected){
+      warn('2.19','Уточните версию автомобиля. Для публикации нужно полное название с маркетплейса.')
+      return (/марки\s+/iu.test(q)?'автомобиль марки ':'')+label+extra.replace(/^ (?:база|в базе)$/iu,' в базовой комплектации')
+     }
+     car=[selected]
+    }
     let official=car[0].n
-    if(car.some(a=>a.n!==official)){warn('2.19','Есть несколько вариантов. Выберите точное название в каталоге.');return q}
     if(car.some(a=>a.sale===false))warn('1.12','Для этой модели продажа недоступна. Уточните возможность сделки.')
     else if(car.some(a=>!a.t))warn('1.12','Передача модели недоступна. Отдельно уточните условия сделки.')
-    if(official!==name)notes.push('Модель сверена с каталогом.')
+    if(official!==name&&!choices.some(c=>c.selected===car[0].id))notes.push('Модель сверена с каталогом.')
     return (/(?:марки\s+)/iu.test(q)||key===car[0].keys[2]&&key!==car[0].keys[0]&&key!==car[0].keys[1]&&/^автомобиль /iu.test(q)?'автомобиль марки ':'')+official+extra.replace(/^ (?:база|в базе)$/iu,' в базовой комплектации')
    }
    if(item?.length){
@@ -285,7 +372,7 @@ function review(raw,auto=false,channel='green'){
   if(trade&&kinds[0]&&kinds[1]&&kinds[0]!==kinds[1])reject('2.20','Допустим обмен только в пределах одной категории.')
   if(rent&&!kinds.includes('транспорт')&&!bad.some(x=>x.rule==='2.28'))warn('3.5','Уточните модель транспорта для аренды.')
   if(tuning&&!kinds.includes('транспорт'))warn('4.1.4','Проверьте модель автомобиля и название каждого дополнения.')
-  s=action+' '+subject
+  s=(action+' '+subject).trim()
  }
  if(!clothMap.has(norm(subject))){
   const family=recruit?s.match(/семь[юяи]\s+([^\s,.]+)/iu)?.[1]:''
@@ -303,7 +390,7 @@ function review(raw,auto=false,channel='green'){
  if(!fixed(s)||/^[\p{P}\s\d]+$/u.test(s))reject('2.1','Нет содержательной части объявления.')
  if(count(text)>300)reject(channel==='sms'?'1.9.1':'1.9','После редактирования превышен лимит на '+(count(text)-300)+' симв.')
  if(Math.abs(count(text)-count(original))>80&&Math.abs(count(text)-count(original))>count(original)*.5)warn('2.15','Сравните длину текстов. При существенной разнице откажите в публикации.')
- return {text,contacts,contactNote,notes,bad,warns,kind:bad.length?'reject':warns.length?'warn':'ok'}
+ return {text,contacts,contactNote,notes,bad,warns,choices,kind:bad.length?'reject':warns.length?'warn':'ok'}
 }
 return {search,review,addClothes,count,words,plural}
 })();

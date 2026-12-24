@@ -40,7 +40,8 @@ function reset(){
  draft.value='';counter('dcount','');$('copy').disabled=true
  $('decision').textContent='Ожидает проверки';$('issues').replaceChildren();delete $('verdict').dataset.kind
 }
-function changed(){counter('scount',src.value);reset()}
+let selectedModels=[]
+function changed(){selectedModels=[];counter('scount',src.value);reset()}
 src.oninput=changed
 $('clear').onclick=()=>{src.value='';auto.checked=false;changed();src.focus()}
 $('home').onclick=()=>{src.focus({preventScroll:true});$('workspace').scrollIntoView({block:'nearest'})}
@@ -53,10 +54,38 @@ $('paste').onclick=async()=>{
  }catch{toast('Вставьте текст через Ctrl+V или меню поля.')}
 }
 $('copy').onclick=()=>copy(draft.value)
+function showModelChoices(box,choices){
+ choices.forEach(({name,options,selected},index)=>{
+  const group=el('div','modelChoice')
+  group.setAttribute('role','group')
+  group.setAttribute('aria-label','Версия автомобиля '+name)
+  group.append(el('div','choiceLabel',selected?'Выбранная версия':'Выберите версию · '+name))
+  const list=el('div','choiceList')
+  for(const x of options){
+   if(selected&&selected!==x.id)continue
+   const btn=button('pickModel','',()=>{
+    selectedModels[index]=selected?'':x.id
+    run(true,false)
+    const next=box.querySelectorAll('.modelChoice')[index]?.querySelector('button')
+    if(next)next.focus({preventScroll:true})
+    if(innerWidth<=730)$('output').scrollIntoView({block:'nearest'})
+   },(selected?'Изменить версию · ':'Выбрать ')+x.n)
+   const info=el('span','pickInfo')
+   info.append(el('b','',x.n),el('small','',x.r||'Реальное название не указано'))
+   const glyph=el('span','pickAction')
+   glyph.innerHTML=icon(selected?'edit':'plus')
+   btn.append(pic(x,0,true),info,glyph)
+   if(selected)btn.classList.add('picked')
+   list.append(btn)
+  }
+  group.append(list)
+  box.append(group)
+ })
+}
 function run(store=true,scroll=true){
  const input=src.value
  if(!input.trim()){reset();src.focus();toast('Введите текст объявления');return}
- const r=WN.review(input,auto.checked,/^\/adv\s/i.test(input.trim())?'sms':'green')
+ const r=WN.review(input,auto.checked,/^\/adv\s/i.test(input.trim())?'sms':'green',selectedModels)
  draft.value=r.text;counter('dcount',r.text);$('copy').disabled=false
  $('verdict').dataset.kind=r.kind
  $('decision').textContent=verdicts[r.kind]
@@ -65,10 +94,11 @@ function run(store=true,scroll=true){
   const p=el('div','issue')
   p.append(button('','ПРО '+item.rule,()=>openRules(item.rule)),document.createTextNode(item.msg));box.append(p)
  }
+ showModelChoices(box,r.choices||[])
  box.append(el('div','explain',r.contactNote))
  if(r.notes.length)box.append(el('div','explain',[...new Set(r.notes)].join(' ')))
  if(store){
-  const item={input,phone:auto.checked,text:r.text,kind:r.kind,time:Date.now()}
+  const item={input,phone:auto.checked,models:[...selectedModels],text:r.text,kind:r.kind,time:Date.now()}
   if(logs[0]?.input===input)logs[0]=item;else logs.unshift(item)
   logs.splice(30);save('history',logs)
  }
@@ -125,12 +155,12 @@ $('historyBtn').onclick=()=>{
  if(!logs.length){auxBody.append(el('p','empty','Пока нет проверок'));return}
  auxBody.append(el('p','explain','Последние 30 объявлений в этом браузере. Результаты показаны по текущим правилам.'))
  logs.forEach(saved=>{
-  const item={...saved,...WN.review(saved.input,!!saved.phone,/^\/adv\s/i.test(saved.input.trim())?'sms':'green')}
+  const item={...saved,...WN.review(saved.input,!!saved.phone,/^\/adv\s/i.test(saved.input.trim())?'sms':'green',saved.models)}
   const a=el('section','historyRow')
   a.append(el('p','',item.text),el('small','',verdicts[item.kind]))
   const row=el('div','row')
   row.append(el('small','unknown',new Date(item.time).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})),button('bare','Копировать',()=>copy(item.text)),button('bare accent','Открыть в редакторе',()=>{
-   src.value=item.input;auto.checked=item.phone;changed();aux.close();run(false)
+   src.value=item.input;auto.checked=item.phone;changed();selectedModels=Array.isArray(item.models)?[...item.models]:[];aux.close();run(false)
   }))
   a.append(row);auxBody.append(a)
  })
