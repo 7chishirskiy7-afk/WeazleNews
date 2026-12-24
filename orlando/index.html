@@ -14,16 +14,29 @@
 <title>Редакционный центр · Weazel News Orlando</title>
 <link rel="icon" href="wn.svg" type="image/svg+xml">
 <link rel="preload" href="manrope.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="style.css?v=orlando-4">
-<script defer src="icons.js"></script>
+<link rel="stylesheet" href="style.css?v=orlando-6">
+<script defer src="icons.js?v=orlando-6"></script>
 <script defer src="cars.js"></script>
 <script defer src="rules.js?v=orlando-4"></script>
 <script defer src="engine.js?v=orlando-5"></script>
 <script defer src="deals.js"></script>
 <script defer src="pics.js"></script>
-<script defer src="app.js?v=orlando-4"></script>
+<script defer src="app.js?v=orlando-6"></script>
 </head>
 <body>
+<div id="workApp">
+ <div class="miniOnly miniBar">
+  <img src="wn.svg" width="63" height="28" alt="Weazel News">
+  <button class="miniTime" id="miniSchedule" title="Расписание публикаций по МСК" aria-label="Расписание по МСК"><span id="miniClock">МСК</span><small>Orlando</small></button>
+  <div class="miniActions">
+   <button data-action="transport" title="Транспорт" aria-label="Транспорт"><i data-i="car"></i></button>
+   <button data-action="clothes" title="Одежда" aria-label="Одежда"><i data-i="shirt"></i></button>
+   <button data-action="ruleBtn" title="Правила ПРО и ППО" aria-label="Правила ПРО и ППО"><i data-i="book"></i></button>
+   <button data-action="historyBtn" title="История" aria-label="История"><i data-i="history"></i></button>
+   <button id="miniReturn" title="Вернуть редактор во вкладку" aria-label="Вернуть редактор во вкладку"><i data-i="restore"></i></button>
+  </div>
+ </div>
+ <div id="miniTip" hidden>Для закрепления в Windows включите Always On Top в PowerToys и нажмите Win + Ctrl + T.</div>
 <header><div class="wrap bar">
  <a class="brand" href="./" aria-label="Weazel News"><img src="wn.svg" width="99" height="44" alt="Weazel News"></a>
  <div class="server">Majestic RP<strong>Orlando</strong></div>
@@ -44,10 +57,22 @@
   <button id="clothes" class="banner"><span class="heroimg"></span><span class="heroContent"><i data-i="shirt"></i><b>Одежда</b><span id="cc">Каталог одежды</span></span></button>
  </section>
  <section id="workspace" aria-labelledby="editorHeading">
-  <div class="row sectionhead"><h2 id="editorHeading">Редактор объявлений</h2><button class="bare" id="clear"><i data-i="trash"></i>Очистить</button></div>
+  <div class="row sectionhead"><h2 id="editorHeading">Редактор объявлений</h2><div class="row editActions">
+   <button id="overlay" title="Открыть мини-редактор поверх других окон"><i data-i="pip"></i>Поверх игры</button>
+   <button class="bare" id="clear"><i data-i="trash"></i>Очистить</button>
+  </div></div>
+  <div class="miniOnly miniPlan">
+   <div class="planRow">
+    <button id="ppo" title="Открыть ППО 2.1 и 2.2">ППО</button>
+    <select id="desk" aria-label="Отдел" title="Отдел"><option value="">Отдел</option><option>ND</option><option>PR</option><option>ED</option><option>HR</option></select>
+    <select id="channel" aria-label="Тип объявления" title="Тип объявления"><option value="green">Зелёный</option><option value="sms">СМС</option></select>
+    <span id="nextSlot"></span>
+   </div>
+   <small id="agreement" hidden>Для публикации ND нужно согласование с ED.</small>
+  </div>
   <div class="editor">
    <article class="panel">
-    <div class="row"><label for="source"><i data-i="text"></i>Исходный текст</label><button class="bare accent" id="paste"><i data-i="paste"></i>Вставить</button></div>
+    <div class="row"><label for="source"><i data-i="text"></i>Исходный текст</label><div class="inputTools"><button class="bare accent" id="paste"><i data-i="paste"></i>Вставить</button><button class="miniOnly" data-action="clear" aria-label="Очистить" title="Очистить"><i data-i="trash"></i></button></div></div>
     <div class="field"><textarea id="source" rows="5" spellcheck="true" placeholder="Введите или вставьте текст объявления…" aria-describedby="scount"></textarea><small id="scount">0 / 300</small></div>
     <div class="contacts"><label class="phone"><input id="auto" type="checkbox" role="switch"><span></span>Телефон прикреплён автоматически</label><span class="mailDomain" title="Формат почты по ПРО 1.6">@ds.gg</span></div>
     <button class="primary" id="check"><i data-i="magic"></i>Проверить объявление <kbd>Ctrl ↵</kbd></button>
@@ -85,5 +110,13 @@
  <div id="auxBody"></div>
 </dialog>
 <div id="toast" role="status" hidden></div>
+</div>
+<section id="docked" hidden aria-labelledby="dockTitle">
+ <img src="wn.svg" width="86" height="38" alt="Weazel News">
+ <h1 id="dockTitle">Редактор открыт поверх игры</h1>
+ <p>Оставьте эту вкладку открытой. В GTA V выберите оконный режим без рамки и перетащите окно редактора в удобный угол.</p>
+ <p>Вставьте объявление в поле через <b>Ctrl + V</b> и нажмите <b>Ctrl + Enter</b>. Проверьте решение и скопируйте текст в игру.</p>
+ <div class="row"><button class="primary" id="dockBack"><i data-i="restore"></i>Вернуть редактор</button><button class="secondary" id="dockFocus">Показать окно</button></div>
+</section>
 </body>
 </html>

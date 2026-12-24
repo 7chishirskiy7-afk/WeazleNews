@@ -1,5 +1,8 @@
 'use strict';
-const $=id=>document.getElementById(id), el=(name,cl='',content='')=>{const a=document.createElement(name);a.className=cl;a.textContent=content;return a}
+const workApp=document.getElementById('workApp')
+const activeDoc=()=>workApp.ownerDocument, activeWin=()=>activeDoc().defaultView||window
+const isMini=()=>workApp.classList.contains('compact')
+const $=id=>activeDoc().getElementById(id), el=(name,cl='',content='')=>{const a=activeDoc().createElement(name);a.className=cl;a.textContent=content;return a}
 const src=$('source'),draft=$('draft'),auto=$('auto'),aux=$('aux'),cat=$('catalog'),detail=$('detail'),auxBody=$('auxBody')
 function button(cl,html,handler,title){
  const b=el('button',cl);b.innerHTML=html;b.onclick=handler
@@ -10,25 +13,25 @@ const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('orlando.
 const save=(key,v)=>{try{localStorage.setItem('orlando.'+key,JSON.stringify(v))}catch{toast('Хранилище браузера недоступно. Изменения сохранятся до перезагрузки.')}}
 let toastId
 function toast(msg){
- const t=$('toast');(document.querySelector('dialog[open]')?(detail.open?detail:aux.open?aux:cat):document.body).append(t)
- t.hidden=false;t.textContent=msg;clearTimeout(toastId);toastId=setTimeout(()=>{t.hidden=true;document.body.append(t)},2500)
+ const t=$('toast');(activeDoc().querySelector('dialog[open]')?(detail.open?detail:aux.open?aux:cat):workApp).append(t)
+ t.hidden=false;t.textContent=msg;clearTimeout(toastId);toastId=setTimeout(()=>{t.hidden=true;workApp.append(t)},2500)
 }
 const storedLogs=read('history',[]),storedStars=read('stars',[])
 const logs=Array.isArray(storedLogs)?storedLogs.filter(x=>typeof x?.input==='string'&&typeof x?.text==='string'):[],stars=new Set(Array.isArray(storedStars)?storedStars:[])
 const verdicts={ok:'Можно публиковать по результатам проверки',reject:'Публикация отклонена',warn:'Нужна ручная проверка'}
-document.querySelectorAll('dialog').forEach(d=>{
+activeDoc().querySelectorAll('dialog').forEach(d=>{
  d.onclick=e=>{if(e.target.closest('[data-close]'))d.close()
  else if(e.target===d){const b=d.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)d.close()}}
- d.onclose=()=>{const t=$('toast');if(t&&d.contains(t)){t.hidden=true;document.body.append(t)}}
+ d.onclose=()=>{const t=$('toast');if(t&&d.contains(t)){t.hidden=true;workApp.append(t)}}
 })
 async function copy(s){
  if(!s)return
- try{await navigator.clipboard.writeText(s)}
+ try{await activeWin().navigator.clipboard.writeText(s)}
  catch{
   const tmp=el('textarea');tmp.value=s;tmp.style='position:fixed;opacity:0;left:0;top:0'
-  ;(detail.open?detail:aux.open?aux:document.body).append(tmp)
+  ;(detail.open?detail:aux.open?aux:workApp).append(tmp)
   tmp.select()
-  let ok=false;try{ok=document.execCommand('copy')}catch{}tmp.remove()
+  let ok=false;try{ok=activeDoc().execCommand('copy')}catch{}tmp.remove()
   if(!ok){if(s===draft.value){draft.select();toast('Текст выделен. Нажмите Ctrl+C.')}else toast('Разрешите копирование в браузере.');return}
  }
  toast('Скопировано')
@@ -41,14 +44,14 @@ function reset(){
  $('decision').textContent='Ожидает проверки';$('issues').replaceChildren();delete $('verdict').dataset.kind
 }
 let selectedModels=[],upgradeAnswers=[]
-function changed(){selectedModels=[];upgradeAnswers=[];counter('scount',src.value);reset()}
+function changed(){syncChannel();selectedModels=[];upgradeAnswers=[];counter('scount',src.value);reset()}
 src.oninput=changed
 $('clear').onclick=()=>{src.value='';auto.checked=false;changed();src.focus()}
 $('home').onclick=()=>{src.focus({preventScroll:true});$('workspace').scrollIntoView({block:'nearest'})}
 $('paste').onclick=async()=>{
  src.focus()
  try{
-  const val=await navigator.clipboard.readText()
+  const val=await activeWin().navigator.clipboard.readText()
   if(!val){toast('Буфер обмена пуст');return}
   src.setRangeText(val,src.selectionStart,src.selectionEnd,'end');changed()
  }catch{toast('Вставьте текст через Ctrl+V или меню поля.')}
@@ -68,7 +71,7 @@ function showModelChoices(box,choices){
     run(true,false)
     const next=box.querySelectorAll('.modelChoice')[index]?.querySelector('button')
     if(next)next.focus({preventScroll:true})
-    if(innerWidth<=730)$('output').scrollIntoView({block:'nearest'})
+    if(activeWin().innerWidth<=730&&!isMini())$('output').scrollIntoView({block:'nearest'})
    },(selected?'Изменить версию · ':'Выбрать ')+x.n)
    const info=el('span','pickInfo')
    info.append(el('b','',x.n),el('small','',x.r||'Реальное название не указано'))
@@ -100,34 +103,44 @@ function showUpgradeFields(box,questions){
   if(fields.every(f=>!f.value)&&!upgradeAnswers.length){fields[0].focus();return}
   upgradeAnswers=fields.map(f=>f.value||null)
   run(true,false)
-  if(innerWidth<=730)$('output').scrollIntoView({block:'nearest'})
+  if(activeWin().innerWidth<=730&&!isMini())$('output').scrollIntoView({block:'nearest'})
  }
  box.append(form)
 }
 function run(store=true,scroll=true){
  const input=src.value
  if(!input.trim()){reset();src.focus();toast('Введите текст объявления');return}
- const r=WN.review(input,auto.checked,/^\/adv\s/i.test(input.trim())?'sms':'green',selectedModels,upgradeAnswers)
+ const r=WN.review(input,auto.checked,channel.value,selectedModels,upgradeAnswers)
  draft.value=r.text;counter('dcount',r.text);$('copy').disabled=false
  $('verdict').dataset.kind=r.kind
  $('decision').textContent=verdicts[r.kind]
  const box=$('issues');box.replaceChildren()
  for(const item of [...r.bad,...r.warns]){
   const p=el('div','issue')
-  p.append(button('','ПРО '+item.rule,()=>openRules(item.rule)),document.createTextNode(item.msg));box.append(p)
+  p.append(button('','ПРО '+item.rule,()=>openRules(item.rule)),activeDoc().createTextNode(item.msg));box.append(p)
  }
  showUpgradeFields(box,r.questions)
  showModelChoices(box,r.choices||[])
  box.append(el('div','explain',r.contactNote))
  if(r.notes.length)box.append(el('div','explain',[...new Set(r.notes)].join(' ')))
+ const nextText=button('miniOnly nextText',icon('edit')+'К следующему объявлению',()=>{
+  activeWin().scrollTo(0,0)
+  src.focus({preventScroll:true});src.select()
+ })
+ nextText.title='Выделить исходный текст для замены'
+ box.append(nextText)
  if(store){
-  const item={input,phone:auto.checked,models:[...selectedModels],counts:[...upgradeAnswers],text:r.text,kind:r.kind,time:Date.now()}
+  const item={input,channel:channel.value,phone:auto.checked,models:[...selectedModels],counts:[...upgradeAnswers],text:r.text,kind:r.kind,time:Date.now()}
   if(logs[0]?.input===input)logs[0]=item;else logs.unshift(item)
   logs.splice(30);save('history',logs)
  }
  const out=$('output')
  out.classList.remove('changed');void out.offsetHeight;out.classList.add('changed')
- if(scroll&&matchMedia('(max-width:730px)').matches){src.blur();out.scrollIntoView({block:'nearest'})}
+ if(isMini()&&scroll){
+  const rect=out.getBoundingClientRect()
+  if(rect.bottom>activeWin().innerHeight)out.scrollIntoView({block:rect.height>activeWin().innerHeight?'start':'nearest'})
+ }
+ if(scroll&&!isMini()&&activeWin().matchMedia('(max-width:730px)').matches){src.blur();out.scrollIntoView({block:'nearest'})}
 }
 $('check').onclick=()=>run()
 src.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();run()}}
@@ -137,12 +150,12 @@ function openAux(title){
  if(!aux.open)aux.showModal()
  auxBody.scrollTop=0
 }
-function openRules(id=''){
+function openRules(id='',docType='ПРО'){
  openAux('Правила ПРО и ППО')
  const head=el('div','ruleSearch'),bar=el('div','search')
  bar.innerHTML=icon('search')+'<input aria-label="Поиск по правилам" type="search" placeholder="Номер пункта или ключевое слово">'
  const input=bar.querySelector('input'),list=el('div','ruleList'),tabs=el('div','ruleTabs')
- let section=id?'ПРО':'Все'
+ let section=id?docType:'Все'
  for(const label of ['Все','ПРО','ППО']){
   const b=button('',label,()=>{section=label;fill()})
   tabs.append(b)
@@ -163,14 +176,14 @@ function openRules(id=''){
    if(line.heading){list.append(el('h3','',line.text));continue}
    const p=el('p')
    if(line.num){p.append(el('b','number',line.doc+' '+line.num+'  '));matches++}
-   p.append(document.createTextNode(line.text));list.append(p)
+   p.append(activeDoc().createTextNode(line.text));list.append(p)
   }
   stats.textContent=matches?'Пунктов · '+matches:''
   if(!list.children.length)list.append(el('p','empty','Ничего не найдено'))
   auxBody.scrollTop=0
  }
  input.oninput=fill;input.value=id;fill()
- if(!id&&innerWidth>730)input.focus()
+ if(!id&&(isMini()||activeWin().innerWidth>730))input.focus()
 }
 $('ruleBtn').onclick=()=>openRules()
 $('historyBtn').onclick=()=>{
@@ -178,12 +191,12 @@ $('historyBtn').onclick=()=>{
  if(!logs.length){auxBody.append(el('p','empty','Пока нет проверок'));return}
  auxBody.append(el('p','explain','Последние 30 объявлений в этом браузере. Результаты показаны по текущим правилам.'))
  logs.forEach(saved=>{
-  const item={...saved,...WN.review(saved.input,!!saved.phone,/^\/adv\s/i.test(saved.input.trim())?'sms':'green',saved.models,saved.counts)}
+  const item={...saved,...WN.review(saved.input,!!saved.phone,saved.channel||(/^\/adv\s/i.test(saved.input.trim())?'sms':'green'),saved.models,saved.counts)}
   const a=el('section','historyRow')
   a.append(el('p','',item.text),el('small','',verdicts[item.kind]))
   const row=el('div','row')
   row.append(el('small','unknown',new Date(item.time).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})),button('bare','Копировать',()=>copy(item.text)),button('bare accent','Открыть в редакторе',()=>{
-   src.value=item.input;auto.checked=item.phone;changed();upgradeAnswers=Array.isArray(item.counts)?[...item.counts]:[];selectedModels=Array.isArray(item.models)?[...item.models]:[];aux.close();run(false)
+   src.value=item.input;auto.checked=item.phone;manualChannel=item.channel==='sms'?'sms':'green';if(manualChannel==='sms')workApp.classList.add('showPlan');changed();upgradeAnswers=Array.isArray(item.counts)?[...item.counts]:[];selectedModels=Array.isArray(item.models)?[...item.models]:[];aux.close();run(false)
   }))
   a.append(row);auxBody.append(a)
  })
@@ -191,20 +204,59 @@ $('historyBtn').onclick=()=>{
  auxBody.append(clear)
 }
 const moscow=new Intl.DateTimeFormat('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZone:'Europe/Moscow'})
+// ППО 2.1. Время по Москве, первая подходящая минута включается.
+function nextTimes(team,green,h,m,n){
+ const times=[]
+ for(let i=0;i<180&&times.length<n;i++){
+  const a=(h*60+m+i)%1440,hh=Math.floor(a/60),mm=a%60
+  const oddHour=hh%2===1
+  const isGreenHour=team==='HR'?!oddHour:oddHour
+  const yes=team==='PR'
+   ?(green?mm%10===0:mm%2===0&&mm%10!==0)
+   :isGreenHour===green&&mm%10===(green?5:0)
+  if(yes)times.push(String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0'))
+ }
+ return times
+}
+const desk=$('desk'),channel=$('channel')
+let manualChannel='green'
+desk.value=read('desk','')
+if(desk.selectedIndex<0)desk.value=''
+function syncChannel(){
+ const cmd=src.value.trim().match(/^\/(adv|wnews)(?:\s|$)/i)
+ channel.value=cmd?(cmd[1].toLowerCase()==='adv'?'sms':'green'):manualChannel
+ channel.disabled=!!cmd
+ channel.title=cmd?'Тип указан в тексте командой '+cmd[0].trim():'Тип объявления'
+ if(workApp.classList.contains('showPlan'))tick()
+}
+function updateSlot(time){
+ const now=time.slice(0,5)
+ const clock=$('miniClock')
+ if(clock.textContent!==now+' МСК')clock.textContent=now+' МСК'
+ const team=desk.value,slot=$('nextSlot')
+ $('agreement').hidden=team!=='ND'
+ if(!team){if(slot.textContent!=='Выберите отдел')slot.textContent='Выберите отдел';slot.className='';return}
+ const [h,m]=now.split(':').map(Number)
+ const next=nextTimes(team,channel.value==='green',h,m,1)[0]
+ const label=next===now?'Сейчас · '+now:'Далее · '+next
+ if(slot.textContent!==label)slot.textContent=label
+ slot.className=next===now?(team==='ND'?'pending':'yes'):''
+}
+desk.onchange=()=>{save('desk',desk.value);tick()}
+channel.onchange=()=>{manualChannel=channel.value;tick();if(draft.value)run(true,false)}
+$('ppo').onclick=()=>openRules('2','ППО')
+$('miniSchedule').onclick=()=>$('clockBtn').click()
+
 function tick(){
  const time=moscow.format(new Date());$('clock').textContent=time
+ if(workApp.classList.contains('showPlan'))updateSlot(time)
  if(!$('schedule')||!aux.open)return
  const [h,m]=time.split(':').map(Number)
  const schedule=$('schedule');schedule.replaceChildren(el('p','',time+' МСК · ближайшие минуты публикации'))
  for(const team of ['PR','ED','HR']){
   const section=el('section','slot');section.append(el('h3','',team))
   for(const green of [true,false]){
-   const times=[]
-   for(let i=0;times.length<3&&i<180;i++){
-    const a=(h*60+m+i)%1440,hh=Math.floor(a/60),mm=a%60
-    const yes=team==='PR'?(green?mm%10===0:mm%2===0&&mm%10!==0):(hh%2===Number((team==='ED')===green)&&mm%10===(green?5:0))
-    if(yes)times.push(String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0'))
-   }
+   const times=nextTimes(team,green,h,m,3)
    const row=el('div','row');row.append(el('span',green?'yes':'no',green?'Зелёный эфир':'SMS'),el('strong','',times.join(' · ')));section.append(row)
   }
   schedule.append(section)
@@ -214,7 +266,7 @@ $('clockBtn').onclick=()=>{
  openAux('Расписание публикаций')
  const a=el('div');a.id='schedule';auxBody.append(a,el('p','explain','ППО 2.1 и 2.2. В экстренной ситуации ED может отправить SMS в любую свободную минуту. ND работает по графику ED при согласовании. Для публикации в минуту другого отдела заранее согласуйте время с ним.'));tick()
 }
-tick();setInterval(tick,1000)
+tick();setInterval(()=>{if(!isMini()||activeWin()===window)tick()},1000)
 $('info').onclick=()=>{
  openAux('О данных и проверке')
  auxBody.innerHTML='<h3>Как работает редактор</h3><p>Редактор применяет локальные правила из проекта Weazel News Orlando. Он исправляет типовые формулировки и сверяет точные названия. Решение носит рекомендательный характер. Факты, контекст, регистрацию организаций и спорные случаи проверяет сотрудник.</p><p>Зелёные объявления и SMS ограничены 300 символами. Телефон, прикреплённый игрой, считается одним контактом и не добавляется в текст. «Почта» и «Почта для связи» равнозначны. Формат из ПРО — имя@ds.gg. Старый вариант с точкой автоматически исправляется.</p><h3>Каталог на 23 декабря 2026 года</h3><p>Названия, изображения и возможность передачи взяты из <a target="_blank" rel="noreferrer" href="https://wiki.majestic-rp.ru/ru/vehicles">Majestic Wiki</a>. У части моделей нет реального аналога в данных. Часть названий дополнительно сверена с <a target="_blank" rel="noreferrer" href="https://fletcher-wiki.com/majestic/vehicles">Fletcher Wiki</a>.</p><p>Подтверждённые продажи на общем рынке и в Orlando отмечаются отдельно. Наличие статистики, возможность купить предмет и возможность передать его не доказывают, что вы можете продать свой экземпляр. При отсутствии прямых данных статус остаётся неизвестным.</p><p>Изображения в карточках взяты из вики. Иллюстрации на обложках разделов декоративные. История и избранное хранятся на этом устройстве.</p>'
@@ -275,7 +327,7 @@ function favBtn(x,cls){
  update();return b
 }
 function more(){
- const chunk=document.createDocumentFragment()
+ const chunk=activeDoc().createDocumentFragment()
  for(const {x,idx} of found.slice(limit,limit+24)){
   const tile=el('div','tile'+(x.v?' garment':''))
   const btn=button('','',()=>openDetail(x,idx))
@@ -314,7 +366,7 @@ function setCatalog(mode){
   from=src.selectionStart;to=src.selectionEnd;cat.showModal()
  }
  refresh()
- if(innerWidth>730)query.focus()
+ if(isMini()||activeWin().innerWidth>730)query.focus()
 }
 $('carsTab').onclick=$('transport').onclick=()=>setCatalog(true)
 $('itemsTab').onclick=$('clothes').onclick=()=>setCatalog(false)
@@ -338,7 +390,7 @@ function openDetail(x,i){
    b.setAttribute('aria-pressed',j===i);b.append(pic(x,j));strip.append(b)
   })
   body.append(strip)
-  requestAnimationFrame(()=>{strip.scrollLeft=Math.max(0,strip.children[i].offsetLeft-strip.offsetLeft-strip.clientWidth/2+33)})
+  activeWin().requestAnimationFrame(()=>{strip.scrollLeft=Math.max(0,strip.children[i].offsetLeft-strip.offsetLeft-strip.clientWidth/2+33)})
  }
  const facts=el('dl','facts')
  const fact=(label,data,cls)=>{const row=el('div');row.append(el('dt','',label),el('dd',cls,data));facts.append(row)}
@@ -352,7 +404,7 @@ function openDetail(x,i){
  function link(label,url){const a=el('a','',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';links.append(a)}
  const path=x.v?'clothes/'+x.id.split('-').join('/')+'?texture='+v[2]:'vehicles/'+x.type+'/'+x.id
  link('Majestic Wiki','https://wiki.majestic-rp.ru/ru/'+path)
- if(x.f){links.append(document.createTextNode(' · '));link('Fletcher Wiki','https://fletcher-wiki.com/majestic/vehicles/'+x.id)}
+ if(x.f){links.append(activeDoc().createTextNode(' · '));link('Fletcher Wiki','https://fletcher-wiki.com/majestic/vehicles/'+x.id)}
  body.append(links)
  const actions=el('div','dialogactions')
  const copyName=button('secondary',icon('copy')+'Название',()=>copy(title),'Скопировать название')
@@ -372,3 +424,120 @@ script.onload=()=>{loading=false;WN.addClothes(globalThis.garments);if(cat.open&
 script.onerror=()=>{loading=false;if(cat.open&&!carsMode)refresh()}
 document.head.append(script)
 
+
+// Move the one editor, keeping the draft, review choices, event handlers and selection.
+const dock=document.getElementById('docked')
+let pane=null,opening=false,paneTimer,wasCompact=false
+workApp.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>$(b.dataset.action).click())
+function setCompact(enabled,popup=false){
+ workApp.classList.toggle('compact',enabled)
+ $('miniTip').hidden=!popup
+ if(enabled){
+  workApp.classList.add('showPlan')
+  syncChannel()
+  src.focus({preventScroll:true})
+ }
+ else{
+  if(new URLSearchParams(location.search).has('mini')){
+   const url=new URL(location.href)
+   url.searchParams.delete('mini')
+   history.replaceState(history.state,'',url)
+  }
+  $('overlay').focus({preventScroll:true})
+  $('workspace').scrollIntoView({block:'nearest'})
+ }
+}
+function closeTools(){
+ for(const dialog of [detail,cat,aux])if(dialog.open)dialog.close()
+}
+function bringBack(win,focus=false){
+ if(!win||win!==pane)return
+ pane=null
+ clearInterval(paneTimer)
+ closeTools()
+ document.body.insertBefore(workApp,dock)
+ dock.hidden=true
+ setCompact(wasCompact)
+ if(focus)window.focus()
+}
+function returnToTab(){
+ if(!pane){setCompact(false);return}
+ const win=pane
+ bringBack(win,true)
+ if(!win.closed)win.close()
+}
+function recoverEditor(){
+ if(!pane)return
+ try{if(pane.closed||pane.document!==activeDoc())bringBack(pane)}
+ catch{bringBack(pane)}
+}
+function openPane(win,popup){
+ if(!win||win.closed)throw Error('Окно недоступно')
+ const doc=win.document
+ doc.documentElement.lang='ru'
+ doc.documentElement.style.background='#0c0c14'
+ doc.title='Weazel News · Orlando'
+ const baseTag=doc.createElement('base')
+ baseTag.href=document.baseURI
+ doc.head.prepend(baseTag)
+ for(const sheet of document.styleSheets){
+  try{
+   const style=doc.createElement('style')
+   style.textContent=Array.from(sheet.cssRules,r=>r.cssText).join('\n')
+   doc.head.append(style)
+  }catch{
+   if(sheet.href){
+    const link=doc.createElement('link')
+    link.rel='stylesheet';link.href=sheet.href;doc.head.append(link)
+   }
+  }
+ }
+ closeTools()
+ wasCompact=isMini()
+ pane=win
+ win.addEventListener('pagehide',()=>bringBack(win),{once:true})
+ doc.body.append(workApp)
+ dock.hidden=false
+ document.getElementById('dockTitle').textContent=popup?'Редактор в отдельном окне':'Редактор открыт поверх игры'
+ setCompact(true,popup)
+ // A regular popup can be closed without a pagehide event.
+ paneTimer=setInterval(recoverEditor,1000)
+ win.addEventListener('focus',tick)
+ win.setInterval(tick,1000)
+ win.focus()
+ src.focus({preventScroll:true})
+}
+function alternative(blocked=false){
+ openAux('Окно поверх игры')
+ auxBody.append(
+  el('p','',blocked?'Браузер заблокировал новое окно. Разрешите всплывающие окна для этого сайта или выберите компактный режим.':'Браузер не открыл закреплённое окно. Попробуйте открыть сайт в отдельной вкладке Chrome или Edge на компьютере.'),
+  el('p','','В Windows можно закрепить обычное мини-окно через PowerToys. Включите «Поверх остальных окон» и нажмите Win + Ctrl + T в мини-окне. Для GTA V выберите оконный режим без рамки.'))
+ const actions=el('div','alternateActions')
+ actions.append(button('primary',icon('pip')+'Открыть мини-окно',()=>{
+  let win
+  try{
+   win=window.open('','_blank','popup,width=420,height=670,resizable=yes,scrollbars=yes')
+   openPane(win,true)
+  }catch{bringBack(win);win?.close();alternative(true)}
+ }),button('secondary','Компактный режим в этой вкладке',()=>{aux.close();setCompact(true);window.scrollTo(0,0)}))
+ auxBody.append(actions)
+}
+$('overlay').onclick=async()=>{
+ if(opening||pane)return
+ if(!window.documentPictureInPicture?.requestWindow||window.top!==window){alternative();return}
+ opening=true
+ let win
+ try{
+  win=await window.documentPictureInPicture.requestWindow({width:420,height:620})
+  openPane(win,false)
+ }catch{
+  bringBack(win)
+  win?.close()
+  alternative()
+ }finally{opening=false}
+}
+$('miniReturn').onclick=document.getElementById('dockBack').onclick=returnToTab
+document.getElementById('dockFocus').onclick=()=>{recoverEditor();pane?.focus()}
+window.addEventListener('focus',recoverEditor)
+window.addEventListener('pagehide',()=>{if(pane){const win=pane;bringBack(win);win.close()}})
+if(new URLSearchParams(location.search).get('mini')==='1')setCompact(true)

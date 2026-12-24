@@ -1,4 +1,6 @@
 const icons={
+ pip:'<rect x="2" y="4" width="20" height="16" rx="3"/><rect x="11" y="11" width="8" height="6" rx="1" fill="currentColor" stroke="none"/><path d="m5 7 3 3m-3 0h3V7"/>',
+ restore:'<path d="M7 16H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2M6 11V8h3m-3 0 4 4"/><rect x="12" y="12" width="10" height="8" rx="1.5"/>',
  edit:'<path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M17.5 3.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z"/>',
  book:'<path d="M12 6C9 4 6 4 2 4v15c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2v15"/>',
  history:'<path d="M3 12a9 9 0 1 0 2-6l-2 2M3 3v5h5M12 7v5l3 2"/>',

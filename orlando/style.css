@@ -249,3 +249,91 @@ option{background:#181727}
 .upgradeField input{width:100%;min-width:0;font:inherit;text-align:center;color:var(--ink);border:1px solid #605477;background:#12121e;border-radius:9px;padding:8px 4px}
 .upgradeForm .secondary{min-height:38px;height:auto;padding:8px;color:#d8ccff;background:#372d52;border:1px solid #594684;font-size:.85rem}
 .upgradeForm .secondary:hover{background:#493675}
+
+#workApp{display:contents}
+.miniOnly{display:none}
+.inputTools,.editActions{display:flex;align-items:center;gap:18px}
+#overlay{gap:8px;padding:8px 14px;border-radius:10px;border:1px solid #9e7df65e;background:#a686ff18;color:#cebaff;font-size:.875rem}
+#overlay:hover{background:#a686ff30;border-color:#b79bff99;color:#f7f2ff}
+#docked{width:min(490px,94vw);margin:auto;text-align:center;padding:32px 28px;border:1px solid var(--edge);border-radius:22px;background:linear-gradient(150deg,#221e38,#141420 70%)}
+body:has(#docked:not([hidden])){display:grid;padding-block:14px}
+#docked h1{font-size:1.6rem;letter-spacing:-.03em;margin-block:20px 13px}
+#docked p{font-size:.95rem;color:#c2bfd8;margin:12px auto;line-height:1.65}
+#docked b{white-space:nowrap;color:var(--lav)}
+#docked .row{margin-top:24px;flex-wrap:wrap;justify-content:center}
+#docked .row button{font-size:.9rem;min-height:44px}
+.alternateActions{display:grid;gap:12px;padding:6px 1px}
+@media(max-width:610px){
+ .sectionhead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px}
+ .editActions{display:contents}
+ #overlay{grid-column:1/-1;grid-row:2;min-height:40px}
+ .editActions #clear{grid-column:2;grid-row:1}
+}
+.compact :is(header,.intro,.banners,.sectionhead,footer,.mailDomain){display:none}
+.compact .miniOnly{display:flex}
+.compact .wrap,.compact .miniBar,#miniTip{width:min(540px,100% - 20px);margin:auto}
+.compact .wrap{padding-bottom:10px}
+.miniActions,.planRow{display:flex;align-items:center}
+.miniBar{align-items:center;height:52px;gap:10px}
+.miniBar img{width:61px;height:auto}
+.miniTime{display:grid;gap:0;text-align:left;justify-items:start;font-variant-numeric:tabular-nums;font-size:.76rem;line-height:1.3;color:#e5dffc}
+.miniTime small{color:var(--mut);font-size:.69rem}
+.miniActions{margin-left:auto;gap:3px}
+.miniActions button,.inputTools .miniOnly{border-radius:9px;width:33px;height:33px;font-size:.92rem;color:#c0bcd5}
+.miniActions button:hover,.inputTools button.miniOnly:hover{background:#a388ff25;color:#fff}
+.miniActions #miniReturn{background:#a686ff18;color:var(--lav);margin-left:5px}
+#miniTip{font-size:.78rem;color:#dad1fd;background:#272042;border-radius:10px;margin-bottom:8px;padding:8px 10px}
+.showPlan .miniPlan{display:flex;border:1px solid #39344b;border-radius:12px;padding:6px 9px;background:#1a1827;margin-bottom:9px;flex-direction:column;gap:5px;color:#c3bed9}
+.planRow{gap:7px;font-size:.78rem}
+.planRow select{background:#2a263d;padding:5px 3px 5px 6px;border:1px solid #473e60;font-size:.79rem;border-radius:7px;font-weight:650;min-height:29px;color:#faf9ff}
+.planRow select:disabled{opacity:.85}
+#ppo{color:#c4aeff;letter-spacing:.03em;font-size:.76rem;padding:3px 0;text-decoration:underline;text-underline-offset:4px}
+#nextSlot{margin-left:auto;font-size:.75rem;font-variant-numeric:tabular-nums;font-weight:700;text-align:right}
+#agreement,#nextSlot.pending{color:var(--amber)}
+#agreement{font-size:.75rem;line-height:1.4}
+.compact .editor{grid-template-columns:minmax(0,1fr);gap:9px;animation:none}
+.compact .panel{padding:9px 12px 12px;gap:7px;border-radius:14px}
+.compact .panel>.row{gap:4px;min-height:30px}
+.compact .panel>.row label{font-size:.92rem;gap:7px}
+.compact .panel>.row label svg{width:17px}
+.compact .panel>.row .bare{font-size:.8rem;gap:5px;width:auto}
+.compact .panel>.row .bare svg{width:16px;height:16px}
+.compact .inputTools{gap:7px}
+.compact .inputTools .miniOnly{width:28px;height:28px;font-size:.82rem}
+.compact .field{display:flex;flex:0 0 auto;min-height:0;height:clamp(80px,16dvh,133px);border-radius:10px}
+.compact .field textarea{min-height:0;height:0;flex:1 1 0;font-size:.9rem;line-height:1.42;padding:9px 11px 2px;scrollbar-width:thin}
+.compact .field small{margin:1px 10px 4px;font-size:.69rem}
+.compact .phone{max-width:none;gap:9px;font-size:.8rem;min-height:26px}
+.compact .panel .primary{font-size:.89rem;min-height:39px;padding:7px 10px;border-radius:10px}
+.compact kbd{display:inline-flex;font-size:.68rem;padding:1px 5px}
+.compact .verdict{min-height:59px;gap:3px;padding:9px 11px;border-radius:10px}
+.compact .vheading{font-size:.85rem;gap:6px}
+.compact .decision{padding-left:23px;font-size:.83rem}
+.compact .issue,.compact .issue button,.compact .explain{font-size:.8rem;line-height:1.47}
+.compact .issue,.compact .explain,.compact .modelChoice{margin-top:5px}
+.compact #toast{bottom:12px;padding:8px 13px;font-size:.82rem}
+.compact .choiceList{max-height:210px}
+.compact .result{animation:none}
+.compact dialog{padding:13px}
+.compact dialog .dialogtop{margin-bottom:9px}
+.compact .ruleList p{font-size:.9rem;line-height:1.55}
+.compact .historyRow{padding:12px}
+@media(max-width:376px){
+ .miniActions{gap:0}.miniBar{gap:7px}.miniBar img{width:51px}.miniActions button{width:30px}
+ .miniActions #miniReturn{margin-left:1px}
+ .planRow{gap:4px}.planRow select{font-size:.74rem;padding:4px 0 4px 3px}
+ .compact .panel{padding-inline:9px}
+ .compact .panel>.row label{font-size:.875rem}
+ .compact .panel>.row label svg,.compact .panel>.row .bare svg{display:none}
+ .compact .phone{font-size:.75rem}
+ #nextSlot{font-size:.71rem;line-height:1.25}
+}
+@media(max-width:350px){.compact kbd{display:none}.compact .panel .primary{font-size:.84rem;gap:7px}}
+@media(max-width:308px){.miniBar .miniTime,.compact kbd{display:none}.miniActions button{width:27px}.planRow{flex-wrap:wrap}.compact .panel>.row{flex-wrap:wrap}}
+.showPlan:not(.compact) .miniPlan{margin:0 0 14px;width:fit-content;max-width:100%;padding-inline:12px}
+.showPlan:not(.compact) .planRow{flex-wrap:wrap;gap:10px}
+.nextText{width:100%;font-size:.77rem;color:#e4d9ff;border-top:1px solid #ffffff1c;margin-top:9px;padding:9px 0 2px}
+.nextText:hover{color:#fff}
+.compact .result{scroll-margin:8px 0 10px}
+@media(max-height:600px){.compact .panel{padding-block:6px 8px;gap:4px}.compact .field{height:80px}.compact .miniBar{height:44px}}
+@media(max-width:350px){.planRow #nextSlot{max-width:84px}}
