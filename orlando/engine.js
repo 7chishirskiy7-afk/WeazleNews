@@ -186,7 +186,7 @@ function resolveLevels(s,answers,questions,warn){
 }
 
 function money(input){
- let s=input.toLowerCase().replace(/[\s$]/g,'').replace(/k/g,'к')
+ let s=input.toLowerCase().replace(/[\s$]/g,'').replace(/k/g,'к').replace(/лям(?:а|ов)?$/u,'млн')
  const scale=s.match(/(?:тыс(?:яч[аиу]?)?|млн|миллион(?:а|ов)?|млрд|к{1,3})$/u)?.[0]
  let mult=1
  if(scale){
@@ -200,7 +200,20 @@ function money(input){
  if(!Number.isSafeInteger(z)||z<=0)return null
  return String(z).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+'$'
 }
-const amount=/(?:\$\s*)?\d+(?:[., ]\d+)*(?:\s*(?:[кk]{1,3}|млн|млрд|тыс(?:яч[аиу]?)?|миллион(?:а|ов)?))?(?:\s*\$)?/.source
+const amount=/(?:\$\s*)?\d+(?:[., ]\d+)*(?:\s*(?:[кk]{1,3}|млн|млрд|тыс(?:яч[аиу]?)?|(?:миллион|лям)(?:а|ов)?))?(?:\s*\$)?/.source
+const rangePattern=new RegExp('(?<![\\p{L}\\d№#])((?:цена|стоимость|бюджет|за|от)\\s*[:=]?\\s*)?('+amount+')\\s*([-–—]|до)\\s*('+amount+')(?![\\p{L}\\d])','giu')
+function hasPriceRange(s){
+ for(const match of s.matchAll(rangePattern)){
+  const [pair,label,low,sep,high]=match
+  if(label||/[$\p{L}]/u.test(low))return true
+  // Keep "Porsche 911 до 5кк" and "Countach LPI 800-4 5кк" intact.
+  if(sep.toLowerCase()==='до'||!/[$\p{L}]/u.test(high))continue
+  const code=pair.match(/^\d+-\d+(?=\s)/u)
+  if(code&&knownVehicle(s.slice(0,match.index+code[0].length).replace(/^(?:Куплю|Продам|Сдам в аренду|Возьму в аренду)\s+/iu,'')))continue
+  return true
+ }
+ return false
+}
 const flexible=/(?:своб(?:одн(?:ый|ая|ое|о)?)?|договорн(?:ая|ой|ый|ую)?|договоримся|по договор[её]нности|не\s*важ(?:ен|на|но)|люб(?:ой|ая)|вс[её]\s*р[ао]вно|без\s+(?:разницы|ограничений)|неограниченн?ый|нет лимита)/.source
 const fixed=s=>s.trim().replace(/^[,.:;\s]+|[,.:;\s]+$/gu,'').replace(/\s{2,}/g,' ').replace(/\s+([,;!?])/gu,'$1')
 // ПРО 2.27: a person can be identified by an earlier encounter even without a name.
@@ -378,43 +391,67 @@ function review(raw,auto=false,channel='green',selection=[],counts=[]){
  const sell=/^(?:Продам|Сдам в аренду)(?!\p{L})/iu.test(s),buy=/^(?:Куплю|Возьму в аренду)(?!\p{L})/iu.test(s)
  const trade=/^Обменяю(?!\p{L})/iu.test(s),rent=/^(?:Сдам в аренду|Возьму в аренду)/iu.test(s)
  const deal=sell||buy||trade,valueKey=buy?'Бюджет':'Цена'
+ const fundedService=/бюджетн\S* ассигнован|за сч[её]т бюджета/iu.test(s)
+ const serviceOffer=!deal&&!wnService&&!fundedService&&/^(?:(?:(?:предоставляю|предлагаю|оказываю|предоставляем|предлагаем|оказываем)\s+)?услуг[иу]\s+(?!цен[ау]|стоимость|бюджет)\p{L}|работаю (?:водителем|механиком))/iu.test(s)
+ const priced=sell||buy||serviceOffer
  let values=[],bargain=false
  if(sell)s=s.replace(/(?<!\p{L})(?<!без )(?<!возможен )торг(?=[.,! ]*$)/iu,'Возможен торг')
  s=s.replace(/(?<!\p{L})возможен торг(?!\p{L})/giu,()=>{bargain=true;return ' '})
  function extract(m,label,v){
-  const key=buy||sell?valueKey:/бюджет/iu.test(label)?'Бюджет':'Цена'
+  const key=priced?valueKey:/бюджет/iu.test(label)?'Бюджет':'Цена'
   const value=/\d/.test(v)?money(v):key==='Цена'?'договорная':'свободный'
   if(!value)return m
   values.push(key+': '+value)
   return ' '
  }
  if(buy)s=s.replace(/(?<!\p{L})б\.?(?=\s+договорн)/iu,'бюджет')
+ // A range is an explicit condition, not a missing price or a single amount.
+ const range=priced&&hasPriceRange(s)
  if(buy)s=s.replace(/(?<!\p{L})бюджет\s*[:：]?\s*до\s+(?=\d)/iu,'бюджет ')
- s=s.replace(new RegExp('(?<![\\p{L}\\d])(цена|цену|бюджет|стоимость|по цене'+(deal?'|за':'')+')\\s*[:：=–—-]?\\s*('+amount+'|'+flexible+')(?=$|[ ,.;!?])','giu'),extract)
- if(!values.length&&(buy||sell)){
+ if(!range)s=s.replace(new RegExp('(?<![\\p{L}\\d])(цена|цену|бюджет|стоимость|по цене'+(deal||serviceOffer?'|за':'')+')\\s*[:：=–—-]?\\s*('+amount+'|'+flexible+')(?=$|[ ,.;!?])','giu'),extract)
+ if(priced)s=s.replace(/(?<!\p{L})(?:цена|цену|бюджет|стоимость)\s*[:：=–—-]?\s*(?:не указан[ао]?)?[.,;\s]*$/iu,'')
+ if(!range&&!values.length&&priced){
   // Only treat a trailing amount as a price after the model designation.
   const tail=new RegExp('^(?:'+flexible+'|'+amount+')$','iu')
   const input=fixed(s)
   const dealName=input.replace(/^(?:Куплю|Продам|Сдам в аренду|Возьму в аренду)\s+/iu,'')
-  if(!knownVehicle(dealName)){
+  if(!knownVehicle(dealName)&&!clothMap.has(norm(dealName))){
    for(const m of [...input.matchAll(/\s+(?=[\p{L}\d$])/gu)].reverse().slice(0,10)){
     const v=input.slice(m.index).trim()
     if(!tail.test(v))continue
     if(/\d/.test(v)){
-     if(!/[$кk]|тыс|млн|млрд|миллион/iu.test(v)&&!/^(?:\d{5,}|\d{1,3}(?:[. ,]\d{3})+)$/.test(v))continue
-     const digits=v.replace(/^\$\s*/,'').replace(/\s*(?:[кk]+|тыс\S*|млн|млрд|миллион\S*|\$)\s*$/iu,'').trim()
+     if(!/[$кk]|тыс|млн|млрд|миллион|лям/iu.test(v)&&!/^(?:\d{5,}|\d{1,3}(?:[. ,]\d{3})+)$/.test(v)){
+      if(!/^\d{4}$/.test(v)||/^(?:19|20)\d\d$/.test(v))continue
+      const stem=fixed(input.slice(0,m.index)).replace(/^(?:Куплю|Продам|Сдам в аренду|Возьму в аренду)\s+/iu,'')
+      if(!knownVehicle(stem)&&!clothMap.has(norm(stem))&&!/^стальной мультитул$/iu.test(stem)&&!serviceOffer)continue
+     }
+     const digits=v.replace(/^\$\s*/,'').replace(/\s*(?:[кk]+|тыс\S*|млн|млрд|миллион\S*|лям\S*|\$)\s*$/iu,'').trim()
      if(digits.includes(' ')&&!/^\d{1,3}(?: \d{3})+$/.test(digits))continue
      const before=input.slice(0,m.index).trim()
      if(!money(v))continue
      if(/\d$/.test(before)&&/^\d{3}(?: |$)/.test(digits)&&!/№\d+$/.test(before)&&!knownVehicle(before.replace(/^(?:Куплю|Продам|Сдам в аренду|Возьму в аренду)\s+/iu,'')))continue
     }else if(/^(?:равно|важно)$/iu.test(v))continue
-    if(extract(v,valueKey,v)===' ')s=input.slice(0,m.index)
+    if(extract(v,valueKey,v)===' '){
+     s=input.slice(0,m.index)
+     if(buy&&/\d/.test(v))s=s.replace(/\s+до$/iu,'')
+    }
     break
    }
   }
  }
  s=fixed(s).replace(/\s*[,;]\s*[,;.]+/gu,'. ').replace(/\s+\./gu,'.').replace(/\.{2,}/g,'.').trim()
- if((sell||buy)&&!values.length)warn('4.1.6',buy?'Укажите сумму бюджета или «Бюджет: свободный».':'Укажите сумму или «Цена: договорная».')
+ if(priced&&!values.length){
+  // ПРО 1.8, 4.1.2 and 4.3.1. Keep unresolved monetary terms for review.
+  const unresolved=range
+   ||/(?<!\p{L})(?:цен[ауые]|бюджет|стоимость|бесплатно|даром|тысяч[аиу]?|(?:миллион|миллиард|доллар|лям)(?:а|ов)?|млн|млрд|тыс|usd)(?!\p{L})/iu.test(s)
+   ||/(?<!\p{L})\$|\$(?!\p{L})|(?<![\p{L}\d])\d+\s*(?:[кk]{1,3}|[мm])(?![\p{L}\d])|(?<!\p{L})(?:за|до|от)\s*\d+(?:[.,]\d+)*$/iu.test(s)
+  if(unresolved)warn('1.8','Проверьте условия оплаты. Укажите одну сумму или согласуйте формулировку с автором.')
+  else if(!/^(?:Куплю|Продам|Сдам в аренду|Возьму в аренду)$/iu.test(s)){
+   const added=buy?'Бюджет: свободный':'Цена: договорная'
+   values.push(added)
+   notes.push('Автоматически добавлено «'+added+'».')
+  }
+ }
  if(values.length>1&&!advert)warn('1.8','Проверьте, какая из указанных сумм относится к товару.')
  if(trade&&(values.length||/\d\s*\$|доплат[аыуе]|(?:цена|бюджет)\s*:/iu.test(s)))reject('4.1.8','При обмене не указывают цену или бюджет.')
 
@@ -468,7 +505,7 @@ function review(raw,auto=false,channel='green',selection=[],counts=[]){
  const service=/услуг[аиу]|предлагаю помощь|работаю (?:водителем|механиком)/iu.test(s)&&!seeking
  const dating=/познакомлюсь|ищу (?:отношени|пару|девушку|парня|вторую половин|мужчину|женщину|молодого человека)|ищу (?:человека|подругу|друга) для (?:знакомств|отношени|общени|приятного времяпрепровождения)|в поисках (?:девушки|парня|отношени)/iu.test(s)
  if(service&&!wnService){
-  if(!values.length&&!/бюджетн\S* ассигнован|за сч[её]т бюджета/iu.test(s))reject('4.3.1','Укажите цену услуги. Исключение действует при оплате из бюджета.')
+  if(!values.length&&!fundedService)reject('4.3.1','Укажите цену услуги. Исключение действует при оплате из бюджета.')
   if(/^(?:предлагаю |оказываю |реклама )?услуг[аиу]$/iu.test(s))reject('4.3.1','Укажите вид услуги и цену.')
  }
  if(wnService)warn('3.10','Убедитесь, что услуга Weazel News задокументирована.')
